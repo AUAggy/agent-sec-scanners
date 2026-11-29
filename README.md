@@ -186,11 +186,11 @@ npm install @miaggy/mcp-audit && npm audit signatures
 Check the read-only and no-execution properties:
 
 ```bash
-grep -r '\.send(new' packages/bedrock/src/ | grep -iv 'List\|Get\|Lookup\|Describe\|Filter'   # must be empty
+grep -rn 'new [A-Z][A-Za-z]*Command\b' packages/bedrock/src/ | grep -iv 'List\|Get\|Lookup\|Describe\|Filter'   # must be empty
 grep -rn 'callTool\|child_process' packages/mcp-audit/src/                                     # must be empty
 ```
 
-248 tests run across the workspace, including a deliberately malicious MCP server
+255 tests run across the workspace, including a deliberately malicious MCP server
 spawned over real stdio in the integration suite to prove every manifest rule
 fires. Report output is pinned by golden-file tests, so a scanner's reports
 cannot drift under refactoring.

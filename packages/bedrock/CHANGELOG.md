@@ -2,6 +2,12 @@
 
 Notable changes to `bedrock-security-mcp`. Follows semantic versioning.
 
+## Unreleased
+
+- Added `tests/guardrails.test.ts`: pins the read-only AWS command allowlist, the command-to-IAM-policy mapping, the four allowed SDK clients, and the stdio-only/no-tool-invocation properties. `npm test` now fails if either guardrail regresses.
+- Corrected the read-only verification command in `SECURITY.md`, the root README, and this README: the old `\.send(new` form missed commands constructed across lines.
+- `SECURITY.md`: added `Filter*` to the allowed-call list, fixed the dependency table (`@miaggy/core` is a direct dependency; the MCP SDK is transitive), corrected the `Resource: "*"` rationale, and refreshed the pin example to `@0.3.0`.
+
 ## 0.3.0
 
 - Aligned with shared engine `@miaggy/core` 0.3.x.
