@@ -2,6 +2,10 @@
 
 Notable changes to `@miaggy/core`. Follows semantic versioning.
 
+## 0.4.0
+
+- Markdown reports escape finding-derived text (`<`, `&`, backticks, brackets), and a `reference` becomes a link only for `http(s)` URLs. Report bytes change; goldens regenerated.
+
 ## 0.3.2
 
 - HTML report references are links only for `http(s)` URLs; a `javascript:` or `data:` reference renders as inert text.

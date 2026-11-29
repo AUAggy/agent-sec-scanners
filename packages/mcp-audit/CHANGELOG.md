@@ -2,6 +2,14 @@
 
 Notable changes to `@miaggy/mcp-audit`. Follows semantic versioning.
 
+## 0.5.0
+
+**Security release.**
+
+- `secrets-in-env-block` is now `secrets-in-config`: literal credentials in `args` and remote URLs are detected as well, and the finding names where the secret is without printing it.
+- `args`/`url` are redacted in findings, the baseline `spec`, drift text, and the pre-spawn stderr log. Raw values are kept only for the spawn. A baseline recorded before 0.5.0 may report one launch-spec change for a server with a secret in args/url; see `docs/baseline-format.md`.
+- A dedicated MCP config file that parses but has none of its client's server tables is named as `config-source-unrecognised` instead of silently yielding zero servers. Shared editor settings files keep the graceful no-op.
+
 ## 0.4.0
 
 **Security release.** The manifest scan no longer starts project-scoped servers (`.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.claude/settings.json`) by default. Those files are commands from the repository being audited. Pass `--start-project-servers` (CLI) or `startProjectServers: true` (tool) to start them; skipped servers appear as `manifest-scan-skipped`. `snapshot` and `--baseline` follow the same rule.

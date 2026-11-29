@@ -35,10 +35,10 @@ of that. There is no lockfile for your agent's tool chain.
 ### Run it
 
 ```bash
-npx -y @miaggy/mcp-audit@0.4.0 audit                  # static, ~5s, exits 1 on high+
-npx -y @miaggy/mcp-audit@0.4.0 audit --manifests       # plus the live handshake scan
-npx -y @miaggy/mcp-audit@0.4.0 snapshot                # record a drift baseline
-npx -y @miaggy/mcp-audit@0.4.0 audit --baseline mcp-audit-baseline.json
+npx -y @miaggy/mcp-audit@0.5.0 audit                  # static, ~5s, exits 1 on high+
+npx -y @miaggy/mcp-audit@0.5.0 audit --manifests       # plus the live handshake scan
+npx -y @miaggy/mcp-audit@0.5.0 snapshot                # record a drift baseline
+npx -y @miaggy/mcp-audit@0.5.0 audit --baseline mcp-audit-baseline.json
 ```
 
 Add `--json` for machine output. Or add it to your client as an MCP server,
@@ -192,7 +192,7 @@ grep -rn 'new [A-Z][A-Za-z]*Command\b' packages/bedrock/src/ | grep -iv 'List\|G
 grep -rn 'callTool\|child_process' packages/mcp-audit/src/                                     # must be empty
 ```
 
-277 tests run across the workspace, including a deliberately malicious MCP server
+289 tests run across the workspace, including a deliberately malicious MCP server
 spawned over real stdio in the integration suite to prove every manifest rule
 fires. Report output is pinned by golden-file tests, so a scanner's reports
 cannot drift under refactoring.

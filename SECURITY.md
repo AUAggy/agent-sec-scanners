@@ -139,7 +139,7 @@ This section describes credible threats to a user running this MCP server, and w
 **Controls:**
 - Minimal dependency footprint (4 AWS SDK clients + `@miaggy/core`)
 - npm provenance links each release to a specific GitHub commit
-- README includes `npx bedrock-security-mcp` with `-y` flag — users can pin versions with `npx bedrock-security-mcp@0.3.1`
+- README includes `npx bedrock-security-mcp` with `-y` flag — users can pin versions with `npx bedrock-security-mcp@0.4.0`
 - `package-lock.json` is committed — dependency tree is auditable
 
 **Residual risk:** Medium. Publishing uses npm Trusted Publishing (OIDC) from GitHub Actions, so no long-lived publish token exists to steal; the remaining path is a compromise of the repository or its release workflow. Users should pin to a specific version.

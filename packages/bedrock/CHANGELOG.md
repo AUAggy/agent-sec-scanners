@@ -2,6 +2,13 @@
 
 Notable changes to `bedrock-security-mcp`. Follows semantic versioning.
 
+## 0.4.0
+
+- `audit_bedrock_posture` returns an ERROR (`role-not-found`) when `roleName` matches no role, instead of a clean-looking IAM section.
+- A failing `ListAttachedRolePolicies`/`ListRolePolicies` for one role becomes `iam-role-read-error`; the audit continues with the other roles.
+- A failing `DescribeTrails` becomes `cloudtrail-describe-error` instead of assuming CloudTrail is enabled.
+- The CLI prints the error message, not a stack trace, on a fatal error.
+
 ## 0.3.1
 
 - Added `tests/guardrails.test.ts`: pins the read-only AWS command allowlist, the command-to-IAM-policy mapping, the four allowed SDK clients, and the stdio-only/no-tool-invocation properties. `npm test` now fails if either guardrail regresses.
