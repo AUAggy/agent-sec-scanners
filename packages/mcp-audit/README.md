@@ -2,7 +2,7 @@
 
 Audits the MCP servers a machine is configured to run, for supply-chain risk and tool-manifest poisoning. It reads the config files of Claude Desktop, Claude Code (including project-scoped servers), Cursor, VS Code, and Goose, checks each configured npm or PyPI package against its public registry, and reports findings with threat rationale, a posture score, and a remediation roadmap. Every discovered server is accounted for — see [Coverage](#coverage).
 
-Two modes with an explicit line between them: the **static audit never executes a discovered server**. The **manifest scan** (`--manifests`, or the `scan_mcp_manifests` tool) is the opt-in that does: it starts each configured stdio server with a handshake-only MCP client — initialize and tools/list, never a tool call — then shuts it down. Scanned servers receive their configured env, which they need to start; you already run them with exactly that env.
+Two modes with an explicit line between them: the **static audit never executes a discovered server**. The **manifest scan** (`--manifests`, or the `scan_mcp_manifests` tool) is the opt-in that does: it starts each configured stdio server with a handshake-only MCP client — initialize and tools/list, never a tool call — then shuts it down. Scanned servers receive their configured env, which they need to start; you already run them with exactly that env. Project-scoped servers (`.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.claude/settings.json`) are **not started** unless you pass `--start-project-servers` (or `startProjectServers: true`): those files are commands from the repository you are auditing.
 
 ## Static checks
 
@@ -32,7 +32,7 @@ npx -y @miaggy/mcp-audit snapshot                       # writes mcp-audit-basel
 npx -y @miaggy/mcp-audit audit --baseline mcp-audit-baseline.json
 ```
 
-The diff flags changed servers (`manifest-drift-since-baseline`, high — including the rug-pull shape where tool names stay identical but a description changes) and additions (`new-server-since-baseline`, medium). The baseline stores env variable names and hashed tool descriptions, never values; the format is specified in [`docs/baseline-format.md`](docs/baseline-format.md). Accept expected changes by taking a fresh snapshot. Snapshotting captures live manifests, so it performs the same handshake as `--manifests`.
+The diff flags changed servers (`manifest-drift-since-baseline`, high — including the rug-pull shape where tool names stay identical but a description changes) and additions (`new-server-since-baseline`, medium). The baseline stores env variable names and hashed tool descriptions, never values; the format is specified in [`docs/baseline-format.md`](docs/baseline-format.md). Accept expected changes by taking a fresh snapshot. Snapshotting captures live manifests, so it performs the same handshake as `--manifests`; pass `--start-project-servers` to include project-scoped servers.
 
 Unreadable config files, failed registry lookups, unscannable servers, and unreadable baselines become skip findings, never a silent empty: the report always states what was not checked.
 

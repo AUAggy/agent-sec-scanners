@@ -11,7 +11,13 @@ Options:
   --project <path>    Project directory to scan for project-level MCP configs (default: current dir)
   --manifests         Also scan live tool manifests: starts each configured stdio
                       server for an initialize/tools-list handshake (no tool is
-                      ever called), then shuts it down
+                      ever called), then shuts it down. Project-scoped servers
+                      (.mcp.json, .vscode/mcp.json, ...) are NOT started unless
+                      --start-project-servers is also passed
+  --start-project-servers
+                      Start project-scoped servers. This runs commands from the
+                      repository in the current directory: only use it in a
+                      repository you trust
   --baseline <file>   Diff against a baseline from 'mcp-audit snapshot' and flag
                       drift (implies the manifest scan)
   --out-dir <path>    Directory to write the HTML report (default: current dir)
@@ -36,15 +42,17 @@ export const runCli = createCli({
   flags: [
     { flag: "--project", key: "projectDir" },
     { flag: "--manifests", key: "includeManifests", boolean: true },
+    { flag: "--start-project-servers", key: "startProjectServers", boolean: true },
     { flag: "--baseline", key: "baselinePath" },
   ],
   defaults: {},
   run: async (args) => {
-    const input: { projectDir?: string; title?: string; includeManifests?: boolean; baselinePath?: string } = {};
+    const input: { projectDir?: string; title?: string; includeManifests?: boolean; baselinePath?: string; startProjectServers?: boolean } = {};
     if (args.projectDir) input.projectDir = args.projectDir as string;
     if (args.title) input.title = args.title as string;
     if (args.includeManifests) input.includeManifests = true;
     if (args.baselinePath) input.baselinePath = args.baselinePath as string;
+    if (args.startProjectServers) input.startProjectServers = true;
     return generateMcpAuditReport(input);
   },
 });

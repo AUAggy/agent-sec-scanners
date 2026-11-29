@@ -14,6 +14,7 @@ export interface SnapshotInput {
   projectDir?: string;
   outPath?: string;
   timeoutMs?: number;
+  startProjectServers?: boolean;
 }
 
 export interface SnapshotResult {
@@ -25,7 +26,10 @@ export interface SnapshotResult {
 
 export async function writeMcpBaseline(input: SnapshotInput): Promise<SnapshotResult> {
   const snapshot = discoverMcpConfig(input.projectDir ?? process.cwd());
-  const { manifests, failures } = await collectManifests(snapshot, input.timeoutMs);
+  const { manifests, failures } = await collectManifests(snapshot, {
+    timeoutMs: input.timeoutMs,
+    startProjectServers: input.startProjectServers,
+  });
   const baseline = createBaseline(snapshot, manifests);
   const path = resolve(input.outPath ?? "mcp-audit-baseline.json");
   writeFileSync(path, serializeBaseline(baseline), "utf-8");
@@ -43,12 +47,17 @@ Usage: mcp-audit snapshot [options]
 
 Options:
   --project <path>    Project directory for project-level configs (default: current dir)
+  --start-project-servers
+                      Start project-scoped servers (.mcp.json, .vscode/mcp.json,
+                      ...). These are code from this directory: only use in a
+                      repository you trust. Off by default.
   --out <file>        Baseline file to write (default: ./mcp-audit-baseline.json)
   -h, --help          Show this help
 
 Captures configured servers AND their live tool manifests, so it starts each
-stdio server for a handshake (initialize + tools/list, no tool calls). The
-baseline stores env variable names and hashed tool descriptions, never values.
+stdio server for a handshake (initialize + tools/list, no tool calls).
+Project-scoped servers are not started unless --start-project-servers is given.
+The baseline stores env variable names and hashed tool descriptions, never values.
 Diff later with: mcp-audit audit --baseline <file>
 `;
 
@@ -59,6 +68,7 @@ export async function runSnapshotCli(argv: string[]): Promise<number> {
     switch (a) {
       case "--project": { const v = argv[++i]; if (v !== undefined) input.projectDir = v; break; }
       case "--out":     { const v = argv[++i]; if (v !== undefined) input.outPath = v; break; }
+      case "--start-project-servers": input.startProjectServers = true; break;
       case "-h": case "--help":
         console.error(SNAPSHOT_HELP);
         return 0;

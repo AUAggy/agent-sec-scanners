@@ -34,7 +34,7 @@ const mcp = createMcpServer({
     },
     {
       name: "scan_mcp_manifests",
-      description: "Live-scan the tool manifests of the MCP servers configured on this machine. Starts each configured stdio server with a handshake-only MCP client (initialize + tools/list; no tool is ever called, and each server is shut down after the handshake; servers receive their configured env, which they need to start). Rules: prompt-injection signatures in tool descriptions, tool-name collisions across servers, destructive-sounding tools without safety annotations, and anomalously long descriptions. Servers that cannot be scanned are reported as skip findings.",
+      description: "Live-scan the tool manifests of the MCP servers configured on this machine. Starts each configured stdio server with a handshake-only MCP client (initialize + tools/list; no tool is ever called, and each server is shut down after the handshake; servers receive their configured env, which they need to start). Project-scoped servers (.mcp.json, .vscode/mcp.json, .cursor/mcp.json, .claude/settings.json) are NOT started unless startProjectServers is true: those files are code from the repository you are auditing. Rules: prompt-injection signatures in tool descriptions, tool-name collisions across servers, destructive-sounding tools without safety annotations, and anomalously long descriptions. Servers that cannot be scanned are reported as skip findings.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -45,6 +45,10 @@ const mcp = createMcpServer({
           timeoutMs: {
             type: "number",
             description: "Optional: per-server handshake timeout in milliseconds (default: 15000)",
+          },
+          startProjectServers: {
+            type: "boolean",
+            description: "Optional: start servers configured in project-level files (.mcp.json, .vscode/mcp.json, ...). These are commands from the repository: only set this in a repository you trust. Default false.",
           },
         },
       },
@@ -74,6 +78,10 @@ const mcp = createMcpServer({
           baselinePath: {
             type: "string",
             description: "Optional: baseline file from 'mcp-audit snapshot'; enables drift detection and implies the manifest scan",
+          },
+          startProjectServers: {
+            type: "boolean",
+            description: "Optional: start project-scoped servers during the manifest scan. Only set this in a repository you trust. Default false.",
           },
         },
       },

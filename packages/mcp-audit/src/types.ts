@@ -59,6 +59,10 @@ export interface McpServerEntry {
   url?: string;
   /** How the server is launched. Always set by the collector. */
   launchShape: LaunchShape;
+  /** Where the config lives: a repository file (project) or the user's own
+   * state (user). Entries in `~/.claude.json` are user-scoped even when they
+   * describe a project. Defaults to user when absent. */
+  scope?: "project" | "user";
   /** Set when the launch command resolves a registry package (npm or PyPI). */
   packageRef?: RegistryRef;
 }
