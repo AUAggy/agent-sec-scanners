@@ -200,7 +200,7 @@ export function generateHtmlReport(
         </div>` : ""}
         ${f.reference ? `<div class="finding-detail">
           <div class="detail-label">Reference</div>
-          <div class="detail-value"><a class="ref" href="${escapeHtml(f.reference)}" target="_blank" rel="noopener">${escapeHtml(f.reference)}</a></div>
+          <div class="detail-value">${renderReference(f.reference)}</div>
         </div>` : ""}
       </div>
     </div>`;
@@ -791,4 +791,13 @@ export function generateHtmlReport(
 function escapeHtml(text: string): string {
   const map: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" };
   return text.replace(/[&<>"']/g, c => map[c] ?? c);
+}
+
+/** Only http(s) references become links; a `javascript:`/`data:` reference is
+ * rendered as inert text. */
+function renderReference(reference: string): string {
+  const safe = escapeHtml(reference);
+  return /^https?:\/\//i.test(reference)
+    ? `<a class="ref" href="${safe}" target="_blank" rel="noopener">${safe}</a>`
+    : safe;
 }

@@ -193,6 +193,19 @@ describe("generateHtmlReport", () => {
     expect(html).toContain("&amp; special chars");
   });
 
+  it("renders only http(s) references as links", () => {
+    const unsafe = finding({
+      findingId: "f-ref", ruleId: "some-low", severity: "low",
+      title: "Unsafe reference", reference: "javascript:alert(1)",
+    });
+    const html = generateHtmlReport([unsafe], OPTS, HTML_CTX);
+    expect(html).not.toContain('href="javascript:');
+    expect(html).toContain("javascript:alert(1)");
+
+    const safe = generateHtmlReport([FULL_SET[2]], OPTS, HTML_CTX);
+    expect(safe).toContain('href="https://example.com/ref"');
+  });
+
   it("maps framework tags through the pack labels, falling back to the raw tag", () => {
     const html = generateHtmlReport(FULL_SET, OPTS, HTML_CTX);
     expect(html).toContain("NIST AI RMF 1.0");

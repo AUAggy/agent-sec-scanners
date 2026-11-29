@@ -35,6 +35,39 @@ export interface McpServerHandle {
   start: () => Promise<void>;
 }
 
+/** Reject arguments the tool's schema does not declare, and primitive type
+ * mismatches. The SDK validates the request envelope, not tool arguments. */
+export function validateToolArgs(
+  inputSchema: Tool["inputSchema"],
+  args: Record<string, unknown>
+): string | null {
+  const schema = inputSchema as {
+    properties?: Record<string, { type?: string | string[] }>;
+  };
+  const properties = schema.properties ?? {};
+
+  for (const key of Object.keys(args)) {
+    if (!Object.prototype.hasOwnProperty.call(properties, key)) return `unknown argument '${key}'`;
+    const declared = properties[key].type;
+    const types = Array.isArray(declared) ? declared : declared ? [declared] : [];
+    if (types.length && !types.some(type => matchesType(type, args[key]))) {
+      return `argument '${key}' must be ${types.join(" or ")}`;
+    }
+  }
+  return null;
+}
+
+function matchesType(type: string, value: unknown): boolean {
+  switch (type) {
+    case "string": return typeof value === "string";
+    case "number": return typeof value === "number" && Number.isFinite(value);
+    case "boolean": return typeof value === "boolean";
+    case "array": return Array.isArray(value);
+    case "object": return typeof value === "object" && value !== null && !Array.isArray(value);
+    default: return true; // unknown schema type: do not over-reject
+  }
+}
+
 export function createMcpServer(config: McpServerConfig): McpServerHandle {
   const server = new Server(
     { name: config.name, version: config.version },
@@ -54,6 +87,8 @@ export function createMcpServer(config: McpServerConfig): McpServerHandle {
     try {
       const tool = config.tools.find(t => t.name === name);
       if (!tool) throw new Error(`Unknown tool: ${name}`);
+      const invalid = validateToolArgs(tool.inputSchema, args ?? {});
+      if (invalid) throw new Error(`Invalid arguments: ${invalid}`);
       const text = await tool.handler(args ?? {});
       return {
         content: [{ type: "text" as const, text }],
