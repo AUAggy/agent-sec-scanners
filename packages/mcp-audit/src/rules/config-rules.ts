@@ -10,6 +10,7 @@
 
 import { OWASP_LLM_TOP10, OWASP_AGENTIC, NIST_AI_RMF, MITRE_ATLAS, type Finding } from "@miaggy/core";
 import { ruleRegistry } from "./registry.js";
+import { classifySecret, argSecrets, urlSecrets, redactArgs } from "../redact.js";
 import type { McpServerEntry, RegistryInfo } from "../types.js";
 
 interface ServerItem {
@@ -27,33 +28,6 @@ export function isExactVersion(versionSpec: string | undefined): boolean {
 /** Days without a publish before a package counts as stale. A heuristic,
  * stated in the finding; tune per environment in a later version. */
 export const STALE_PUBLISH_DAYS = 540;
-
-/** Value shapes that identify well-known credential formats. */
-const SECRET_VALUE_PATTERNS: Array<{ family: string; pattern: RegExp }> = [
-  { family: "OpenAI/Anthropic-style key", pattern: /^sk-[A-Za-z0-9_-]{16,}$/ },
-  { family: "AWS access key ID", pattern: /^AKIA[0-9A-Z]{16}$/ },
-  { family: "GitHub token", pattern: /^gh[pousr]_[A-Za-z0-9]{20,}$/ },
-  { family: "Slack token", pattern: /^xox[abprs]-/ },
-  { family: "Google API key", pattern: /^AIza[0-9A-Za-z_-]{30,}$/ },
-  { family: "GitLab token", pattern: /^glpat-[A-Za-z0-9_-]{20,}$/ },
-];
-
-const SECRET_KEY_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL)/i;
-
-/** True when the value is an indirection, not a literal secret:
- * "${VAR}", "$VAR", "%VAR%", or empty. */
-function isEnvReference(value: string): boolean {
-  return value === "" || /^\$\{[^}]+\}$/.test(value) || /^\$[A-Za-z_][A-Za-z0-9_]*$/.test(value) || /^%[^%]+%$/.test(value);
-}
-
-function classifySecret(key: string, value: string): string | null {
-  if (isEnvReference(value)) return null;
-  for (const { family, pattern } of SECRET_VALUE_PATTERNS) {
-    if (pattern.test(value)) return family;
-  }
-  if (SECRET_KEY_NAME.test(key) && value.length >= 8) return "credential-named variable with a literal value";
-  return null;
-}
 
 function base(server: McpServerEntry): Pick<Finding, "region" | "resource"> {
   return { region: "local", resource: `${server.client}:${server.name} (${server.source})` };
@@ -88,7 +62,7 @@ ruleRegistry.register({
       severity: "high",
       status: "FAIL",
       ...base(server),
-      details: `${server.command} ${server.args.join(" ")} resolves '${pkg.spec}' at launch time. ${pkg.versionSpec ? `'${pkg.versionSpec}' is a floating spec, so whatever` : "Whatever"} version ${registryName} serves is executed without review.`,
+      details: `${server.command} ${(server.displayArgs ?? redactArgs(server.args)).join(" ")} resolves '${pkg.spec}' at launch time. ${pkg.versionSpec ? `'${pkg.versionSpec}' is a floating spec, so whatever` : "Whatever"} version ${registryName} serves is executed without review.`,
       remediation: `Pin the package in the config: change '${pkg.spec}' to '${pkg.name}@<version>' and bump deliberately after reviewing release notes.`,
       complianceFrameworks: [OWASP_AGENTIC.ASI04_SUPPLY_CHAIN, OWASP_AGENTIC.ASI05_UNEXPECTED_CODE_EXEC, MITRE_ATLAS],
     };
@@ -96,11 +70,11 @@ ruleRegistry.register({
 });
 
 ruleRegistry.register({
-  ruleId: "secrets-in-env-block",
+  ruleId: "secrets-in-config",
   title: "Credential stored inline in MCP config",
-  description: "A server's env block carries a literal credential value instead of an environment-variable reference.",
+  description: "A server's env block, args, or remote URL carries a literal credential value instead of an environment-variable reference.",
   threat: "Client config files are world-readable to local processes, sync to backups and dotfile repos, and get pasted into bug reports. A literal credential in one is a theft waiting for an occasion.",
-  rationale: "Environment indirection (\"${VAR}\") or OS keychains keep the secret out of a file that routinely travels. The finding names the variable, never the value.",
+  rationale: "Environment indirection (\"${VAR}\") or OS keychains keep the secret out of a file that routinely travels. The finding names where the secret is, never the value.",
   severity: "high",
   appliesTo: "mcp_server",
   complianceFrameworks: [OWASP_AGENTIC.ASI03_IDENTITY_PRIVILEGE, OWASP_LLM_TOP10.LLM02_SENSITIVE_INFO, NIST_AI_RMF],
@@ -111,16 +85,18 @@ ruleRegistry.register({
       const family = classifySecret(key, String(value));
       if (family) hits.push(`${key} (${family})`);
     }
+    for (const hit of argSecrets(server.args)) hits.push(`${hit.label} (${hit.family})`);
+    if (server.url) for (const hit of urlSecrets(server.url)) hits.push(`${hit.label} (${hit.family})`);
     if (hits.length === 0) return null;
     return {
       findingId: fid("secrets", server),
-      ruleId: "secrets-in-env-block",
-      title: `Server '${server.name}' has inline credential(s) in its env block`,
+      ruleId: "secrets-in-config",
+      title: `Server '${server.name}' has an inline credential`,
       severity: "high",
       status: "FAIL",
       ...base(server),
-      details: `Literal credential value(s) found for: ${hits.join(", ")}. Values are redacted from this report.`,
-      remediation: `Move the value(s) into your shell environment or OS keychain and reference them from the config (e.g. "\${${hits[0].split(" ")[0]}}").`,
+      details: `Literal credential value(s) found in: ${hits.join(", ")}. Values are redacted from this report.`,
+      remediation: `Move the value into your shell environment or OS keychain and reference it from the config (e.g. "\${VAR}"). For a URL or an argument, use a credential store or a local proxy rather than embedding the token.`,
       complianceFrameworks: [OWASP_AGENTIC.ASI03_IDENTITY_PRIVILEGE, OWASP_LLM_TOP10.LLM02_SENSITIVE_INFO, NIST_AI_RMF],
     };
   },

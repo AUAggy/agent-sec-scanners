@@ -34,7 +34,11 @@ The baseline is the file `mcp-audit snapshot` writes and `mcp-audit audit --base
 ```
 
 - `key` (`client:name:source`) is the identity servers are matched on across snapshots. Source is included so two same-named servers in different config locations stay distinct.
-- `spec` is the launch identity: the npm spec for npx/bunx servers, otherwise the command line or url.
+- `spec` is the redacted launch identity: the npm spec for npx/bunx servers, otherwise the command line or url. Secret values in args or a URL are replaced with `***`; the baseline never stores a credential.
+
+**Machine PII.** `key` and `source` contain the absolute config path, which includes your home directory and username; the report also contains the hostname. That is why this file belongs in a private repository, not a public one.
+
+**Upgrading from 0.4.x.** Baselines recorded before 0.5.0 stored the unredacted `spec`. A server whose args or URL contained a secret will report one `launch spec changed` on the first run after upgrading; take a fresh snapshot to accept it.
 - `envKeys` holds environment variable **names only**, sorted. Values never enter the baseline.
 - `manifest` is `null` when the handshake failed or the server is remote; drift rules then skip manifest comparison for that server.
 - `toolsHash` is `sha256:` over the canonical JSON of `[{ name, description }]` sorted by name. Descriptions are hashed, never stored, so a poisoned description cannot ride along inside the baseline file itself.

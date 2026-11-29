@@ -51,7 +51,7 @@ describe("sanitizeConfigString", () => {
     expect(sanitizeConfigString("a".repeat(500))).toHaveLength(200);
   });
 
-  it("is applied to server names, args, and env keys at parse time", () => {
+  it("is applied to server names, display args, and env keys at parse time", () => {
     const evil = JSON.stringify({
       mcpServers: {
         "bad\nname": {
@@ -63,7 +63,8 @@ describe("sanitizeConfigString", () => {
     });
     const [s] = parseConfigContent(evil, "/x.json", "claude-desktop");
     expect(s.name).toBe("bad name");
-    expect(s.args[1]).not.toContain(ESC);
+    expect(s.args[1]).toContain(ESC); // raw, for the spawn
+    expect(s.displayArgs![1]).not.toContain(ESC);
     expect(Object.keys(s.env)[0]).toBe("KEY 1");
   });
 });
@@ -309,5 +310,22 @@ describe("parseGooseConfig", () => {
   it("throws on an unrecognized structure, so the caller degrades to a skip", () => {
     const malformed = "extensions:\n  - this-is-a-sequence-not-a-map\n";
     expect(() => parseGooseConfig(malformed, "/p")).toThrow();
+  });
+});
+
+describe("secret redaction at parse time", () => {
+  it("keeps raw args/url for the spawn and redacts the display form", () => {
+    const config = JSON.stringify({
+      mcpServers: {
+        local: { command: "npx", args: ["-y", "pkg@1.0.0", `--token=ghp_${"a".repeat(30)}`] },
+        remote: { url: "https://user:pass1234@example.test/sse?api_key=secret12345" },
+      },
+    });
+    const [local, remote] = parseConfigContent(config, "/x.json", "claude-desktop");
+
+    expect(local.args[2]).toContain("ghp_");
+    expect(local.displayArgs![2]).toBe("--token=***");
+    expect(remote.url).toContain("pass1234");
+    expect(remote.displayUrl).toBe("https://user:***@example.test/sse?api_key=***");
   });
 });

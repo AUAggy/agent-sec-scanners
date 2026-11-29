@@ -56,6 +56,20 @@ describe("createBaseline / serialize / parse", () => {
     expect(baseline.servers[0].manifest).toBeNull();
   });
 
+  it("redacts a secret in the stored launch spec", () => {
+    const snapshot = {
+      sources: [],
+      servers: [{
+        name: "local", source: "/tmp/c.json", client: "claude-desktop",
+        command: "node", args: ["server.js", `--token=ghp_${"a".repeat(30)}`],
+        env: {}, launchShape: "local-binary" as const,
+      }],
+    };
+    const baseline = createBaseline(snapshot, []);
+    expect(baseline.servers[0].spec).toBe("node server.js --token=***");
+    expect(serializeBaseline(baseline)).not.toContain("ghp_");
+  });
+
   it("refuses unsupported versions", () => {
     expect(() => parseBaseline(JSON.stringify({ version: 99, servers: [] }))).toThrow(/version/);
     expect(() => parseBaseline("{ not json")).toThrow();

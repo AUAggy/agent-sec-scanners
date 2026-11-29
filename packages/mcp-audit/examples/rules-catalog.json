@@ -17,7 +17,7 @@
       "rationale": "Pinning turns a silent auto-upgrade channel into an explicit review point. This is the same guidance this project ships for its own install instructions."
     },
     {
-      "ruleId": "secrets-in-env-block",
+      "ruleId": "secrets-in-config",
       "title": "Credential stored inline in MCP config",
       "severity": "high",
       "appliesTo": "mcp_server",
@@ -27,7 +27,7 @@
         "NIST_AI_RMF"
       ],
       "threat": "Client config files are world-readable to local processes, sync to backups and dotfile repos, and get pasted into bug reports. A literal credential in one is a theft waiting for an occasion.",
-      "rationale": "Environment indirection (\"${VAR}\") or OS keychains keep the secret out of a file that routinely travels. The finding names the variable, never the value."
+      "rationale": "Environment indirection (\"${VAR}\") or OS keychains keep the secret out of a file that routinely travels. The finding names where the secret is, never the value."
     },
     {
       "ruleId": "server-no-provenance",
