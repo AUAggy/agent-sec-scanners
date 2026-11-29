@@ -177,6 +177,17 @@
       "rationale": "The scan is secure by default: repository-controlled commands do not run unless the caller opts in, and the skipped server is still named so coverage stays honest."
     },
     {
+      "ruleId": "config-source-unrecognised",
+      "title": "MCP config has no recognised server table",
+      "severity": "low",
+      "appliesTo": "mcp_server",
+      "complianceFrameworks": [
+        "NIST_AI_RMF"
+      ],
+      "threat": "A schema change or an unusual config shape silently yields zero servers; a clean report would imply the client had none configured.",
+      "rationale": "Naming the unread document keeps the difference between 'no servers configured' and 'could not read the shape' visible."
+    },
+    {
       "ruleId": "baseline-unreadable",
       "title": "Drift baseline could not be read",
       "severity": "low",

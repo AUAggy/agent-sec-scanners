@@ -16,6 +16,7 @@ const EMITTED_RULE_IDS = [
   "manifest-drift-since-baseline",
   "new-server-since-baseline",
   "config-source-unreadable",
+  "config-source-unrecognised",
   "registry-lookup-skipped",
   "manifest-scan-failed",
   "baseline-unreadable",
@@ -23,10 +24,10 @@ const EMITTED_RULE_IDS = [
 ];
 
 describe("allRuleMetadata", () => {
-  it("returns exactly 17 catalog entries with no duplicates", () => {
+  it("returns exactly 18 catalog entries with no duplicates", () => {
     const ids = allRuleMetadata().map(r => r.ruleId);
-    expect(ids).toHaveLength(17);
-    expect(new Set(ids).size).toBe(17);
+    expect(ids).toHaveLength(18);
+    expect(new Set(ids).size).toBe(18);
   });
 
   it("has non-empty threat and rationale on every entry", () => {

@@ -42,6 +42,16 @@ const TOOL_FINDING_METADATA: RuleCatalogEntry[] = [
     complianceFrameworks: [NIST_AI_RMF],
   },
   {
+    ruleId: "config-source-unrecognised",
+    title: "MCP config has no recognised server table",
+    description: "A dedicated MCP config file parsed but contains none of the server tables this client uses, so any servers it configures were not audited.",
+    threat: "A schema change or an unusual config shape silently yields zero servers; a clean report would imply the client had none configured.",
+    rationale: "Naming the unread document keeps the difference between 'no servers configured' and 'could not read the shape' visible.",
+    severity: "low",
+    appliesTo: "mcp_server",
+    complianceFrameworks: [NIST_AI_RMF],
+  },
+  {
     ruleId: "baseline-unreadable",
     title: "Drift baseline could not be read",
     description: "The file passed to --baseline could not be read or parsed; drift detection did not run.",
