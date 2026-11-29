@@ -202,9 +202,9 @@ This section describes credible threats to a user running this MCP server, and w
 
 Report vulnerabilities privately at **security@miaggy.com**, or through [GitHub private vulnerability reporting](https://github.com/AUAggy/agent-sec-scanners/security/advisories/new). Do not open a public issue for a security vulnerability.
 
-Include the package name (`bedrock-security-mcp` or `@miaggy/mcp-audit`), the version, and a short description of the issue so it can be routed quickly. You will receive a response within 48 hours.
+Include the package name (`bedrock-security-mcp` or `@miaggy/mcp-audit`), the version, and a short description so it can be routed quickly.
 
-This project follows a coordinated disclosure process. Critical vulnerabilities will be patched and a GitHub Security Advisory published within 7 days.
+This is a small project maintained by one person in their own time. I read reports as they arrive and aim to acknowledge them within a few business days, but I cannot promise a fixed turnaround. Reports describing a critical issue take priority; I will coordinate disclosure timing with you and publish a fix and advisory as soon as I reasonably can.
 
 ## Design principles
 
