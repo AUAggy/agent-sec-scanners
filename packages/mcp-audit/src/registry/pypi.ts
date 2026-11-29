@@ -12,9 +12,9 @@
 // (never a fabricated pass).
 
 import type { RegistryInfo } from "../types.js";
+import { getJson } from "./http.js";
 
 const PYPI = "https://pypi.org/pypi";
-const TIMEOUT_MS = 5000;
 
 interface PypiDocument {
   info?: { version?: string };
@@ -47,12 +47,6 @@ export function parsePypiDocument(name: string, doc: PypiDocument): RegistryInfo
     hasInstallScript: undefined,
     hasProvenance: undefined,
   };
-}
-
-async function getJson(url: string): Promise<{ status: number; body?: unknown }> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!res.ok) return { status: res.status };
-  return { status: res.status, body: await res.json() };
 }
 
 /** Look up one PyPI package. Throws on network failure (the tool converts that
