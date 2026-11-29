@@ -2,6 +2,22 @@
 
 An MCP server with a CI-grade CLI. It audits the security posture of AWS Bedrock workloads: IAM roles with Bedrock permissions, model-invocation logging and its KMS encryption, guardrail quality, and prompt-injection signals in your invocation logs. Findings map to OWASP LLM Top 10 (2025), OWASP Agentic Applications Top 10, NIST AI RMF, and MITRE ATLAS.
 
+<!-- canonical:start -->
+**Canonical source.** This repository and the npm package
+[`bedrock-security-mcp`](https://www.npmjs.com/package/bedrock-security-mcp) are the
+authoritative source for this tool. Running `npx -y bedrock-security-mcp` gets the release
+published here, with a [SLSA provenance attestation](https://www.npmjs.com/package/bedrock-security-mcp#provenance)
+that ties the tarball to the commit that built it.
+
+Third-party directories also list this package: mcprush.com, LobeHub, Conduid, mcp.market
+and others. They are independent, unaffiliated mirrors. They may show an older version, the
+archived repository, or a generated trust score. This README and the npm package are the
+current record.
+
+Found a problem, or a listing that describes this tool wrongly? Open an issue, or email the
+address in SECURITY.md for anything sensitive.
+<!-- canonical:end -->
+
 Ask Claude to audit your account, or run the same audit from a pipeline with no LLM involved. Both entrypoints call the same code and produce the same findings.
 
 ## How it runs
@@ -205,11 +221,11 @@ The tool is built to be audited. Each claim below is verifiable against the publ
 - **Fail closed.** AWS API errors become findings with `status: "ERROR"` and a concrete remediation, never stack traces. Unparseable policy documents surface as ERROR findings instead of passing silently.
 - **Five runtime dependencies.** Four AWS SDK clients and the MCP SDK. `package-lock.json` is committed.
 
-The full threat model is in [SECURITY.md](SECURITY.md).
+The full threat model is in [SECURITY.md](https://github.com/AUAggy/agent-sec-scanners/blob/main/SECURITY.md).
 
 ## General Best Practices
 
-- **Pin a version in production.** `npx bedrock-security-mcp@0.2.0` rather than `@latest`, so a malicious or buggy publish cannot change your audit behavior.
+- **Pin a version in production.** `npx bedrock-security-mcp@0.3.0` rather than `@latest`, so a malicious or buggy publish cannot change your audit behavior.
 - **Run from CI on a schedule.** A daily `audit` job catches configuration drift (a new role, a weakened guardrail, a logging change) before an attacker does.
 - **Triage by severity.** Address critical findings within 24 hours, high within a week, medium during the next sprint. The posture score reflects that weighting.
 - **Re-run after remediation.** The audit is idempotent and stateless. Fix the issue, re-run, and the finding disappears. No baseline to manage.
