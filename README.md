@@ -35,10 +35,10 @@ of that. There is no lockfile for your agent's tool chain.
 ### Run it
 
 ```bash
-npx -y @miaggy/mcp-audit@0.3.0 audit                  # static, ~5s, exits 1 on high+
-npx -y @miaggy/mcp-audit@0.3.0 audit --manifests       # plus the live handshake scan
-npx -y @miaggy/mcp-audit@0.3.0 snapshot                # record a drift baseline
-npx -y @miaggy/mcp-audit@0.3.0 audit --baseline mcp-audit-baseline.json
+npx -y @miaggy/mcp-audit@0.4.0 audit                  # static, ~5s, exits 1 on high+
+npx -y @miaggy/mcp-audit@0.4.0 audit --manifests       # plus the live handshake scan
+npx -y @miaggy/mcp-audit@0.4.0 snapshot                # record a drift baseline
+npx -y @miaggy/mcp-audit@0.4.0 audit --baseline mcp-audit-baseline.json
 ```
 
 Add `--json` for machine output. Or add it to your client as an MCP server,

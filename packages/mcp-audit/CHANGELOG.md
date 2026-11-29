@@ -2,9 +2,10 @@
 
 Notable changes to `@miaggy/mcp-audit`. Follows semantic versioning.
 
-## Unreleased
+## 0.4.0
 
-- The manifest scan no longer starts project-scoped servers (`.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.claude/settings.json`) by default. Those files are commands from the repository being audited. Pass `--start-project-servers` (CLI) or `startProjectServers: true` (tool) to start them; skipped servers appear as `manifest-scan-skipped`. `snapshot` and `--baseline` follow the same rule.
+**Security release.** The manifest scan no longer starts project-scoped servers (`.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.claude/settings.json`) by default. Those files are commands from the repository being audited. Pass `--start-project-servers` (CLI) or `startProjectServers: true` (tool) to start them; skipped servers appear as `manifest-scan-skipped`. `snapshot` and `--baseline` follow the same rule.
+
 - Each server command is logged to stderr immediately before it is spawned.
 
 ## 0.3.2
