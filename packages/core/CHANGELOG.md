@@ -2,6 +2,10 @@
 
 Notable changes to `@miaggy/core`. Follows semantic versioning.
 
+## 0.3.1
+
+- Corrected license holder to Miaggy. No code change.
+
 ## 0.3.0
 
 ### Added
