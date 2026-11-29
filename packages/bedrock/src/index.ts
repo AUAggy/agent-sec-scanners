@@ -107,6 +107,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("[bedrock-security-mcp] Fatal error:", err);
+  console.error("[bedrock-security-mcp] Fatal error:", (err as Error).message);
   process.exit(1);
 });
