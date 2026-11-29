@@ -18,6 +18,18 @@ interface Packument {
 
 const INSTALL_SCRIPT_KEYS = ["preinstall", "install", "postinstall"];
 
+/** Published versions are semver; a dist-tag pointing anywhere else is a
+ * malformed packument, not something to interpolate into a URL. */
+export function isValidVersion(value: unknown): value is string {
+  return typeof value === "string" && /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)*$/.test(value);
+}
+
+/** True only for a 200 carrying an attestations array. A bare 200 (the
+ * registry root and `/-` both answer 200) is not proof of provenance. */
+function hasAttestations(body: unknown): boolean {
+  return Array.isArray((body as { attestations?: unknown })?.attestations);
+}
+
 /** Derive RegistryInfo from a packument plus the provenance check result. */
 export function parsePackument(name: string, doc: Packument, hasProvenance: boolean | undefined): RegistryInfo {
   const latest = doc["dist-tags"]?.latest;
@@ -49,11 +61,15 @@ export async function lookupPackage(name: string): Promise<RegistryInfo> {
   const doc = packument.body as Packument;
   const latest = doc["dist-tags"]?.latest;
 
+  if (latest !== undefined && !isValidVersion(latest)) {
+    throw new Error(`registry returned malformed dist-tags.latest (${JSON.stringify(latest)}) for ${name}`);
+  }
+
   let hasProvenance: boolean | undefined;
   if (latest) {
     try {
-      const att = await getJson(`${REGISTRY}/-/npm/v1/attestations/${encodeURIComponent(name)}@${latest}`);
-      hasProvenance = att.status === 200;
+      const att = await getJson(`${REGISTRY}/-/npm/v1/attestations/${encodeURIComponent(name)}@${encodeURIComponent(latest)}`);
+      hasProvenance = att.status === 200 && hasAttestations(att.body);
     } catch {
       hasProvenance = undefined; // provenance endpoint unreachable; rule skips
     }
