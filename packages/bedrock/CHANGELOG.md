@@ -2,6 +2,10 @@
 
 Notable changes to `bedrock-security-mcp`. Follows semantic versioning.
 
+## 0.4.1
+
+- Documentation only: corrected the dependency summary (four AWS SDK clients plus `@miaggy/core`; the MCP SDK is transitive) and refreshed the pin example. No code change.
+
 ## 0.4.0
 
 - `audit_bedrock_posture` returns an ERROR (`role-not-found`) when `roleName` matches no role, instead of a clean-looking IAM section.
