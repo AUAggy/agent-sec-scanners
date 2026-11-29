@@ -2,6 +2,11 @@
 
 Notable changes to `@miaggy/mcp-audit`. Follows semantic versioning.
 
+## Unreleased
+
+- `stripJsonComments` no longer backtracks across line terminators; whitespace-heavy JSONC from a repo-controlled `.vscode/mcp.json` or Zed `settings.json` can no longer hang the static audit (the old pattern was quadratic — 1 MiB took minutes).
+- Project-scoped configs over 1 MiB and user-scoped files over 32 MiB are reported as an unreadable source instead of being read into memory; non-regular files (FIFO, device, directory) are refused. The split keeps a hostile repository from multiplying the limit across four project files while still allowing a large `~/.claude.json`.
+
 ## 0.3.1
 
 - Corrected license holder to Miaggy. No code change.

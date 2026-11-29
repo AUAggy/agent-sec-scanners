@@ -5,7 +5,7 @@
 // becomes an unreadable source (surfaced as a skip finding), never a crash
 // and never a silent empty.
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join } from "node:path";
 import type { ConfigSource, McpClient, McpConfigSnapshot, McpServerEntry } from "../types.js";
@@ -14,6 +14,9 @@ import { parseConfigContent, parseGooseConfig } from "./parse.js";
 interface CandidatePath {
   path: string;
   client: McpClient;
+  /** Project-scoped files come from the repository being audited; user-scoped
+   * files are the user's own state. They get different size limits. */
+  scope: "project" | "user";
 }
 
 /** VS Code and its config-compatible forks. VS Code's MCP settings and any
@@ -34,34 +37,35 @@ function appDataDir(name: string, home: string, os: NodeJS.Platform): string {
 /** Every config file this pack knows how to find, for a given project dir. */
 export function candidatePaths(projectDir: string, home = homedir(), os = platform()): CandidatePath[] {
   const paths: CandidatePath[] = [
-    { path: join(appDataDir("Claude", home, os), "claude_desktop_config.json"), client: "claude-desktop" },
-    { path: join(projectDir, ".mcp.json"), client: "claude-code" },
-    { path: join(projectDir, ".claude", "settings.json"), client: "claude-code" },
-    { path: join(home, ".claude", "settings.json"), client: "claude-code" },
-    { path: join(home, ".claude.json"), client: "claude-code" },
-    { path: join(projectDir, ".cursor", "mcp.json"), client: "cursor" },
-    { path: join(home, ".cursor", "mcp.json"), client: "cursor" },
-    { path: join(projectDir, ".vscode", "mcp.json"), client: "vscode" },
+    { path: join(appDataDir("Claude", home, os), "claude_desktop_config.json"), client: "claude-desktop", scope: "user" },
+    { path: join(projectDir, ".mcp.json"), client: "claude-code", scope: "project" },
+    { path: join(projectDir, ".claude", "settings.json"), client: "claude-code", scope: "project" },
+    { path: join(home, ".claude", "settings.json"), client: "claude-code", scope: "user" },
+    { path: join(home, ".claude.json"), client: "claude-code", scope: "user" },
+    { path: join(projectDir, ".cursor", "mcp.json"), client: "cursor", scope: "project" },
+    { path: join(home, ".cursor", "mcp.json"), client: "cursor", scope: "user" },
+    { path: join(projectDir, ".vscode", "mcp.json"), client: "vscode", scope: "project" },
   ];
 
   // VS Code family: user settings + Cline extension storage, per known variant.
   for (const variant of VSCODE_VARIANTS) {
     const userDir = join(appDataDir(variant, home, os), "User");
-    paths.push({ path: join(userDir, "settings.json"), client: "vscode" });
-    paths.push({ path: join(userDir, "globalStorage", "saoudrizwan.claude-dev", "settings", "cline_mcp_settings.json"), client: "cline" });
+    paths.push({ path: join(userDir, "settings.json"), client: "vscode", scope: "user" });
+    paths.push({ path: join(userDir, "globalStorage", "saoudrizwan.claude-dev", "settings", "cline_mcp_settings.json"), client: "cline", scope: "user" });
   }
 
   // Other JSON-config clients (home-level). Best-effort: schemas vary by version;
   // an unrecognized shape parses to zero servers, never a crash.
-  paths.push({ path: join(home, ".codeium", "windsurf", "mcp_config.json"), client: "windsurf" });
-  paths.push({ path: join(home, ".windsurf", "mcp_config.json"), client: "windsurf" });
-  paths.push({ path: join(home, ".continue", "config.json"), client: "continue" });
+  paths.push({ path: join(home, ".codeium", "windsurf", "mcp_config.json"), client: "windsurf", scope: "user" });
+  paths.push({ path: join(home, ".windsurf", "mcp_config.json"), client: "windsurf", scope: "user" });
+  paths.push({ path: join(home, ".continue", "config.json"), client: "continue", scope: "user" });
   // Zed uses ~/.config/zed on macOS and Linux; %LOCALAPPDATA%\Zed on Windows.
   paths.push({
     path: os === "win32"
       ? join(process.env.LOCALAPPDATA ?? join(home, "AppData", "Local"), "Zed", "settings.json")
       : join(home, ".config", "zed", "settings.json"),
     client: "zed",
+    scope: "user",
   });
 
   // Goose (Block): YAML config, its own reader.
@@ -70,16 +74,32 @@ export function candidatePaths(projectDir: string, home = homedir(), os = platfo
       ? join(process.env.APPDATA ?? join(home, "AppData", "Roaming"), "Block", "goose", "config", "config.yaml")
       : join(home, ".config", "goose", "config.yaml"),
     client: "goose",
+    scope: "user",
   });
 
   return paths;
 }
+
+/** Size limits. Project-scoped configs come from the repository being audited,
+ * so they are capped tightly (four of them can exist at once). User-scoped files
+ * are the user's own state — `~/.claude.json` grows with project history — so the
+ * limit is only a memory safety valve. */
+export const MAX_PROJECT_CONFIG_BYTES = 1 * 1024 * 1024;
+export const MAX_USER_CONFIG_BYTES = 32 * 1024 * 1024;
 
 /** Read and parse one candidate. Absent files are skipped silently (absence
  * is normal); present-but-unparseable files come back as unreadable. */
 export function collectSource(candidate: CandidatePath): { source: ConfigSource; servers: McpServerEntry[] } | null {
   if (!existsSync(candidate.path)) return null;
   try {
+    const stat = statSync(candidate.path);
+    if (!stat.isFile()) {
+      throw new Error("not a regular file; refusing to read it");
+    }
+    const limit = candidate.scope === "project" ? MAX_PROJECT_CONFIG_BYTES : MAX_USER_CONFIG_BYTES;
+    if (stat.size > limit) {
+      throw new Error(`config file is ${stat.size} bytes; the ${candidate.scope}-scoped limit is ${limit} bytes`);
+    }
     const content = readFileSync(candidate.path, "utf-8");
     const servers = candidate.client === "goose"
       ? parseGooseConfig(content, candidate.path)
