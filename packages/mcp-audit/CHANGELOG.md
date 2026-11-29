@@ -2,6 +2,10 @@
 
 Notable changes to `@miaggy/mcp-audit`. Follows semantic versioning.
 
+## Unreleased
+
+- `--config <file>` (CLI) and `configPath` (tools) read an explicit MCP config file in addition to discovery. Any client JSON shape with a server table is accepted; the file is treated as project-scoped, so the manifest scan still needs `--start-project-servers` to start its servers.
+
 ## 0.5.0
 
 **Security release.**

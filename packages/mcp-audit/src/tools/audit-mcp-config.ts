@@ -73,6 +73,8 @@ export function coverageSkipFindings(servers: McpServerEntry[]): Finding[] {
 export interface AuditMcpConfigInput {
   /** Project directory for project-level configs. Default: process.cwd(). */
   projectDir?: string;
+  /** An explicit config file to read in addition to discovery. */
+  configPath?: string;
 }
 
 interface LookupResult {
@@ -101,7 +103,7 @@ async function lookupAll(snapshot: McpConfigSnapshot): Promise<Map<string, Looku
 }
 
 export async function auditMcpConfig(input: AuditMcpConfigInput): Promise<Finding[]> {
-  const snapshot = discoverMcpConfig(input.projectDir ?? process.cwd());
+  const snapshot = discoverMcpConfig(input.projectDir ?? process.cwd(), input.configPath ? [input.configPath] : []);
   const lookups = await lookupAll(snapshot);
 
   const items = snapshot.servers.map(server => {

@@ -66,6 +66,10 @@ As a CLI, for humans and CI:
 ```bash
 npx -y @miaggy/mcp-audit audit
 # exit 0 clean, 1 on any high-severity finding, 2 on bad args
+
+# audit an explicit config file, including a client this build does not discover
+npx -y @miaggy/mcp-audit audit --config ./my-client/mcp.json
+# the file is project-scoped: add --start-project-servers to handshake its servers
 ```
 
 As an MCP server (ask your client to audit its own configuration):

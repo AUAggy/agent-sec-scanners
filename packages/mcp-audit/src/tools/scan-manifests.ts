@@ -16,6 +16,8 @@ export interface ScanManifestsInput {
   timeoutMs?: number;
   /** Start servers configured in project-level files. Off by default. */
   startProjectServers?: boolean;
+  /** An explicit config file to read in addition to discovery. */
+  configPath?: string;
 }
 
 export interface ManifestScanOutput {
@@ -36,7 +38,7 @@ export function evaluateManifests(manifests: ToolManifest[]): Finding[] {
 }
 
 export async function scanMcpManifests(input: ScanManifestsInput): Promise<ManifestScanOutput> {
-  const snapshot = discoverMcpConfig(input.projectDir ?? process.cwd());
+  const snapshot = discoverMcpConfig(input.projectDir ?? process.cwd(), input.configPath ? [input.configPath] : []);
   const { manifests, failures, skippedRemote, skippedProject } = await collectManifests(snapshot, {
     timeoutMs: input.timeoutMs,
     startProjectServers: input.startProjectServers,

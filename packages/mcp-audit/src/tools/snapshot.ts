@@ -15,6 +15,8 @@ export interface SnapshotInput {
   outPath?: string;
   timeoutMs?: number;
   startProjectServers?: boolean;
+  /** An explicit config file to read in addition to discovery. */
+  configPath?: string;
 }
 
 export interface SnapshotResult {
@@ -25,7 +27,7 @@ export interface SnapshotResult {
 }
 
 export async function writeMcpBaseline(input: SnapshotInput): Promise<SnapshotResult> {
-  const snapshot = discoverMcpConfig(input.projectDir ?? process.cwd());
+  const snapshot = discoverMcpConfig(input.projectDir ?? process.cwd(), input.configPath ? [input.configPath] : []);
   const { manifests, failures } = await collectManifests(snapshot, {
     timeoutMs: input.timeoutMs,
     startProjectServers: input.startProjectServers,
@@ -47,6 +49,8 @@ Usage: mcp-audit snapshot [options]
 
 Options:
   --project <path>    Project directory for project-level configs (default: current dir)
+  --config <file>     Read an explicit MCP config file in addition to discovery
+                      (any client JSON shape; treated as project-scoped)
   --start-project-servers
                       Start project-scoped servers (.mcp.json, .vscode/mcp.json,
                       ...). These are code from this directory: only use in a
@@ -68,6 +72,7 @@ export async function runSnapshotCli(argv: string[]): Promise<number> {
     switch (a) {
       case "--project": { const v = argv[++i]; if (v !== undefined) input.projectDir = v; break; }
       case "--out":     { const v = argv[++i]; if (v !== undefined) input.outPath = v; break; }
+      case "--config":  { const v = argv[++i]; if (v !== undefined) input.configPath = v; break; }
       case "--start-project-servers": input.startProjectServers = true; break;
       case "-h": case "--help":
         console.error(SNAPSHOT_HELP);

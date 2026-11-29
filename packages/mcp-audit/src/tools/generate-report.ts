@@ -28,6 +28,8 @@ export interface GenerateReportInput {
   baselinePath?: string;
   /** Start servers configured in project-level files. Off by default. */
   startProjectServers?: boolean;
+  /** An explicit config file to read in addition to discovery. */
+  configPath?: string;
 }
 
 export interface McpAuditReportResult {
@@ -37,18 +39,19 @@ export interface McpAuditReportResult {
 }
 
 export async function generateMcpAuditReport(input: GenerateReportInput): Promise<McpAuditReportResult> {
-  const findings = await auditMcpConfig({ projectDir: input.projectDir });
+  const findings = await auditMcpConfig({ projectDir: input.projectDir, configPath: input.configPath });
   if (input.includeManifests || input.baselinePath) {
     const scan = await scanMcpManifests({
       projectDir: input.projectDir,
       startProjectServers: input.startProjectServers,
+      configPath: input.configPath,
     });
     findings.push(...scan.findings);
 
     if (input.baselinePath) {
       try {
         const stored = parseBaseline(readFileSync(input.baselinePath, "utf-8"));
-        const current = createBaseline(discoverMcpConfig(input.projectDir ?? process.cwd()), scan.manifests);
+        const current = createBaseline(discoverMcpConfig(input.projectDir ?? process.cwd(), input.configPath ? [input.configPath] : []), scan.manifests);
         const drifts = diffBaseline(stored, current);
         findings.push(...ruleRegistry.evaluate(
           drifts.map(drift => ({

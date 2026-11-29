@@ -135,13 +135,32 @@ export function collectSource(candidate: CandidatePath): { source: ConfigSource;
   }
 }
 
-/** Discover every configured MCP server visible from this machine + project. */
-export function discoverMcpConfig(projectDir: string): McpConfigSnapshot {
+/** Read one file the caller named explicitly. Any client-shaped JSON is
+ * accepted; the file is treated as project-scoped, so the manifest scan will
+ * not start its servers without --start-project-servers. */
+export function collectExplicitConfig(path: string): { source: ConfigSource; servers: McpServerEntry[] } {
+  if (!existsSync(path)) {
+    return {
+      source: { path, client: "custom", status: "unreadable", error: "file not found", serverCount: 0 },
+      servers: [],
+    };
+  }
+  return collectSource({ path, client: "custom", scope: "project" })!;
+}
+
+/** Discover every configured MCP server visible from this machine + project,
+ * plus any explicitly named config files. */
+export function discoverMcpConfig(projectDir: string, configPaths: string[] = []): McpConfigSnapshot {
   const servers: McpServerEntry[] = [];
   const sources: ConfigSource[] = [];
   for (const candidate of candidatePaths(projectDir)) {
     const result = collectSource(candidate);
     if (!result) continue;
+    sources.push(result.source);
+    servers.push(...result.servers);
+  }
+  for (const path of configPaths) {
+    const result = collectExplicitConfig(path);
     sources.push(result.source);
     servers.push(...result.servers);
   }

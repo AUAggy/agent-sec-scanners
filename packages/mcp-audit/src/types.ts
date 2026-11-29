@@ -6,7 +6,7 @@
 /** The MCP clients whose configuration this pack discovers. */
 export type McpClient =
   | "claude-desktop" | "claude-code" | "cursor" | "vscode" | "goose"
-  | "windsurf" | "cline" | "continue" | "zed";
+  | "windsurf" | "cline" | "continue" | "zed" | "custom";
 
 /** How a configured server is launched, normalized. This is the dimension the
  * Wave-1 pipeline was implicitly keying on (it only ever handled npm): making

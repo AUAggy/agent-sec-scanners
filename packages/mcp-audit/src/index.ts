@@ -25,6 +25,10 @@ const mcp = createMcpServer({
             type: "string",
             description: "Optional: project directory for project-level configs (default: current directory)",
           },
+          configPath: {
+            type: "string",
+            description: "Optional: an explicit MCP config file to read in addition to discovery (any client JSON shape; treated as project-scoped)",
+          },
         },
       },
       handler: async (args) => {
@@ -49,6 +53,10 @@ const mcp = createMcpServer({
           startProjectServers: {
             type: "boolean",
             description: "Optional: start servers configured in project-level files (.mcp.json, .vscode/mcp.json, ...). These are commands from the repository: only set this in a repository you trust. Default false.",
+          },
+          configPath: {
+            type: "string",
+            description: "Optional: an explicit MCP config file to read in addition to discovery (any client JSON shape; treated as project-scoped)",
           },
         },
       },
@@ -82,6 +90,10 @@ const mcp = createMcpServer({
           startProjectServers: {
             type: "boolean",
             description: "Optional: start project-scoped servers during the manifest scan. Only set this in a repository you trust. Default false.",
+          },
+          configPath: {
+            type: "string",
+            description: "Optional: an explicit MCP config file to read in addition to discovery (any client JSON shape; treated as project-scoped)",
           },
         },
       },
