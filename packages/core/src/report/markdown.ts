@@ -4,6 +4,33 @@ import type { Finding } from "../types.js";
 import type { RuleCatalogEntry } from "../registry.js";
 import { computePostureScore } from "../score.js";
 
+/** Escape untrusted text for a Markdown paragraph. `<`/`&` are neutralised so
+ * a raw-HTML renderer cannot execute an injected tag. */
+function escapeText(text: string): string {
+  return text
+    .replace(/\\/g, "\\\\")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\[/g, "\\[")
+    .replace(/\]/g, "\\]")
+    .replace(/`/g, "\\`");
+}
+
+/** Escape text placed inside a code span. */
+function escapeCode(text: string): string {
+  return text.replace(/\\/g, "\\\\").replace(/`/g, "\\`");
+}
+
+/** Percent-encode the characters that would break a Markdown link target. */
+function escapeLinkTarget(url: string): string {
+  return url.replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\s/g, "%20");
+}
+
+function tableCell(text: string, max: number): string {
+  return escapeText(text).replace(/\|/g, "\\|").replace(/\n/g, " ").slice(0, max);
+}
+
 export interface MarkdownReportOptions {
   region: string;
   title?: string;
@@ -53,11 +80,11 @@ export function buildMarkdownReport(
   // ── Build markdown ─────────────────────────────────────────
   const lines: string[] = [];
 
-  lines.push(`# ${title}`);
+  lines.push(`# ${escapeText(title)}`);
   lines.push("");
   lines.push(`**Generated:** ${new Date().toISOString().replace("T", " ").slice(0, 19)} UTC`);
-  lines.push(`**${ctx.metaLabels?.account ?? "Account"}:** ${opts.accountId ?? "unknown"}`);
-  lines.push(`**${ctx.metaLabels?.region ?? "Region"}:** ${opts.region}`);
+  lines.push(`**${ctx.metaLabels?.account ?? "Account"}:** ${escapeText(opts.accountId ?? "unknown")}`);
+  lines.push(`**${ctx.metaLabels?.region ?? "Region"}:** ${escapeText(opts.region)}`);
   lines.push(`**Posture score:** ${postureScore}/100 | **Violations:** ${violationCount} | **Errors:** ${byStatus.ERROR}`);
   lines.push("");
 
@@ -101,27 +128,27 @@ export function buildMarkdownReport(
     lines.push("## Critical Findings");
     lines.push("");
     for (const f of criticals) {
-      lines.push(`### ${f.title}`);
+      lines.push(`### ${escapeText(f.title)}`);
       lines.push("");
       lines.push(`- **Rule:** \`${f.ruleId}\``);
-      lines.push(`- **Resource:** \`${f.resource}\``);
+      lines.push(`- **Resource:** \`${escapeCode(f.resource)}\``);
       lines.push(`- **Compliance:** ${f.complianceFrameworks.join(", ")}`);
       const meta = ctx.getRuleMetadata(f.ruleId);
       if (meta) {
         lines.push("");
-        lines.push(`**Threat:** ${meta.threat}`);
+        lines.push(`**Threat:** ${escapeText(meta.threat)}`);
         lines.push("");
-        lines.push(`**Why it matters:** ${meta.rationale}`);
+        lines.push(`**Why it matters:** ${escapeText(meta.rationale)}`);
       }
       lines.push("");
-      lines.push(f.details);
+      lines.push(escapeText(f.details));
       lines.push("");
       lines.push("**Remediation:**");
       lines.push("");
-      lines.push(f.remediation);
+      lines.push(escapeText(f.remediation));
       lines.push("");
       if (f.reference) {
-        lines.push(`[Reference](${f.reference})`);
+        lines.push(/^https?:\/\//i.test(f.reference) ? `[Reference](${escapeLinkTarget(f.reference)})` : `Reference: ${escapeText(f.reference)}`);
         lines.push("");
       }
       lines.push("---");
@@ -135,20 +162,20 @@ export function buildMarkdownReport(
     lines.push("## High Findings");
     lines.push("");
     for (const f of highs) {
-      lines.push(`### ${f.title}`);
+      lines.push(`### ${escapeText(f.title)}`);
       lines.push("");
       lines.push(`- **Rule:** \`${f.ruleId}\` | **Compliance:** ${f.complianceFrameworks.join(", ")}`);
       const meta = ctx.getRuleMetadata(f.ruleId);
       if (meta) {
         lines.push("");
-        lines.push(`**Threat:** ${meta.threat}`);
+        lines.push(`**Threat:** ${escapeText(meta.threat)}`);
         lines.push("");
-        lines.push(`**Why it matters:** ${meta.rationale}`);
+        lines.push(`**Why it matters:** ${escapeText(meta.rationale)}`);
       }
       lines.push("");
-      lines.push(f.details);
+      lines.push(escapeText(f.details));
       lines.push("");
-      lines.push(`**Fix:** ${f.remediation.split("\n")[0]}`);
+      lines.push(`**Fix:** ${escapeText(f.remediation.split("\n")[0])}`);
       lines.push("");
     }
   }
@@ -161,8 +188,8 @@ export function buildMarkdownReport(
     lines.push("| Severity | Rule | Resource | Summary |");
     lines.push("|----------|------|----------|---------|");
     for (const f of others) {
-      const summary = f.details.replace(/\|/g, "\\|").slice(0, 100);
-      lines.push(`| ${f.severity} | \`${f.ruleId}\` | \`${f.resource.slice(0, 50)}\` | ${summary} |`);
+      const summary = tableCell(f.details, 100);
+      lines.push(`| ${f.severity} | \`${f.ruleId}\` | \`${escapeCode(f.resource.slice(0, 50))}\` | ${summary} |`);
     }
     lines.push("");
   }
@@ -176,7 +203,7 @@ export function buildMarkdownReport(
     const effort = f.severity === "critical" ? "< 1 hour" :
                    f.severity === "high" ? "< 1 day" :
                    f.severity === "medium" ? "< 1 week" : "Next sprint";
-    lines.push(`| ${f.severity.toUpperCase()} | \`${f.ruleId}\` | ${effort} | ${f.title} |`);
+    lines.push(`| ${f.severity.toUpperCase()} | \`${f.ruleId}\` | ${effort} | ${escapeText(f.title)} |`);
   }
   lines.push("");
 
@@ -206,8 +233,8 @@ export function buildMarkdownReport(
     lines.push("| Resource | Reason |");
     lines.push("|----------|--------|");
     for (const f of notAssessed) {
-      const reason = f.details.replace(/\|/g, "\\|").replace(/\n/g, " ").slice(0, 180);
-      lines.push(`| \`${f.resource.slice(0, 60)}\` | ${reason} |`);
+      const reason = tableCell(f.details, 180);
+      lines.push(`| \`${escapeCode(f.resource.slice(0, 60))}\` | ${reason} |`);
     }
     lines.push("");
   }

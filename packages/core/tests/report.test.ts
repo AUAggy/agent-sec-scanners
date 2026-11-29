@@ -157,10 +157,29 @@ describe("buildMarkdownReport", () => {
     expect(overridden).not.toContain("**Account:**");
   });
 
+  it("escapes markdown and refuses non-http references", () => {
+    const evil = finding({
+      findingId: "f-esc", ruleId: "some-critical", severity: "critical",
+      title: "<img src=x onerror=alert(1)>",
+      details: "`code` [link](javascript:alert(1)) & <b>bold</b>",
+      remediation: "fix `x`",
+      resource: "a`b",
+      reference: "javascript:alert(1)",
+    });
+    const md = buildMarkdownReport([evil], OPTS, MD_CTX);
+    expect(md).not.toContain("<img");
+    expect(md).toContain("&lt;img");
+    expect(md).toContain("&amp;");
+    expect(md).toContain("\\`code\\`");
+    expect(md).not.toContain("[Reference](javascript:");
+    expect(md).toContain("Reference: javascript:alert(1)");
+  });
+
   it("escapes pipes in table summaries", () => {
     const md = buildMarkdownReport(FULL_SET, OPTS, MD_CTX);
     expect(md).toContain("\\|");
   });
+
 });
 
 describe("generateHtmlReport", () => {

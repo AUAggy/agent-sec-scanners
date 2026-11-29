@@ -76,7 +76,7 @@ Scope the actions.
 
 **Why it matters:** CloudWatch Logs carries the actual prompt body; regex on the request catches the attack at the point of injection with the principal and event ID for response. This is the project's differentiator — no vendor ships post-hoc prompt-injection detection.
 
-Request body contains "<script>" & special chars | pipes
+Request body contains "&lt;script&gt;" &amp; special chars | pipes
 
 **Remediation:**
 
