@@ -79,7 +79,7 @@ As an MCP server (ask your client to audit its own configuration):
   "mcpServers": {
     "mcp-audit": {
       "command": "npx",
-      "args": ["-y", "@miaggy/mcp-audit@0.5.0"]
+      "args": ["-y", "@miaggy/mcp-audit@0.6.0"]
     }
   }
 }
