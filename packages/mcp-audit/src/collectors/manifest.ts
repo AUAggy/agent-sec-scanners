@@ -14,6 +14,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { sanitizeConfigString } from "./parse.js";
+import { VERSION } from "../version.js";
 import type { McpConfigSnapshot, McpServerEntry, ManifestTool, ToolManifest } from "../types.js";
 
 export const DEFAULT_HANDSHAKE_TIMEOUT_MS = 15_000;
@@ -28,7 +29,7 @@ export async function fetchManifest(
 ): Promise<ToolManifest> {
   if (!server.command) throw new Error("server has no command (remote/url entry)");
 
-  const client = new Client({ name: "mcp-audit", version: "0.2.0" });
+  const client = new Client({ name: "mcp-audit", version: VERSION });
   const transport = new StdioClientTransport({
     command: server.command,
     args: server.args,

@@ -7,11 +7,12 @@ import { scanMcpManifests } from "./tools/scan-manifests.js";
 import { generateMcpAuditReport } from "./tools/generate-report.js";
 import { runSnapshotCli } from "./tools/snapshot.js";
 import { runCli } from "./cli.js";
+import { VERSION } from "./version.js";
 
 // ── Tool registry (3 tools; the cap) ──────────────────────────
 const mcp = createMcpServer({
   name: "mcp-audit",
-  version: "0.2.0",
+  version: VERSION,
   startupLine: "[mcp-audit] MCP server running",
   tools: [
     {

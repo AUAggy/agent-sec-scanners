@@ -6,13 +6,14 @@ import { auditBedrockPosture } from "./tools/audit-bedrock-posture.js";
 import { findPromptInjectionSignals } from "./tools/find-prompt-injection.js";
 import { generateAiPostureReport } from "./tools/generate-posture-report.js";
 import { runCli } from "./cli.js";
+import { VERSION } from "./version.js";
 
 const REGION = process.env.AWS_REGION ?? "us-east-1";
 
 // ── Tool registry (flat array, cloud-audit-mcp pattern) ──────
 const mcp = createMcpServer({
   name: "bedrock-security-mcp",
-  version: "0.1.0",
+  version: VERSION,
   startupLine: `[bedrock-security-mcp] MCP server running in ${REGION}`,
   tools: [
     {
