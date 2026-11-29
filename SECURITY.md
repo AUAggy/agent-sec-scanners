@@ -10,11 +10,21 @@ The following properties are design constraints, not marketing claims. A securit
 
 | Property | How it's enforced | How to verify |
 |---|---|---|
-| Read-only AWS operations | Only `List*`, `Get*`, `Lookup*`, and `Describe*` API calls. No `Put*`, `Create*`, `Delete*`, `Update*`, or `Modify*` calls appear anywhere in the codebase | `grep -r "\.send(new" src/ | grep -iv "List\|Get\|Lookup\|Describe"` |
+| Read-only AWS operations | Only `List*`, `Get*`, `Lookup*`, `Describe*`, and `Filter*` API calls. No `Put*`, `Create*`, `Delete*`, `Update*`, or `Modify*` calls appear anywhere in the codebase | `grep` — see below |
 | No credential storage | The AWS SDK reads credentials from the standard provider chain (env vars, `~/.aws/`, SSO). The tool never parses, stores, or transmits credential material | No calls to `fs.writeFile` with credential data. Environment-variable capture is limited to `AWS_REGION`, `AWS_PROFILE`, `BEDROCK_SECURITY_OUTPUT_DIR`, and `BEDROCK_SECURITY_ACCOUNT_ID` — none of which are credentials |
 | No outbound network calls except AWS APIs | The tool talks only to AWS service endpoints via the SDK. No telemetry, no analytics, no update checks | `grep -r "fetch\|http.request\|https.request\|axios\|got\|node-fetch" src/` |
 | Credentials never reach the LLM | The MCP protocol returns structured `BedrockSecurityFinding[]` objects. These contain resource ARNs, finding titles, and remediation text — never access keys, session tokens, or full prompt bodies | Every response passes through JSON serialization. Prompt-body text matched from CloudWatch Logs is truncated to 200 characters before inclusion in findings |
-| Stdio transport only | The server communicates over stdin/stdout. No HTTP, no SSE, no WebSocket, no TCP listener | Single `StdioServerTransport` instantiation in `src/index.ts` |
+| Stdio transport only | The server communicates over stdin/stdout. No HTTP, no SSE, no WebSocket, no TCP listener | One `StdioServerTransport` instantiation, in the shared `@miaggy/core` engine |
+
+Verify the read-only claim from `packages/bedrock` (it must print nothing). The `Command` form
+sees call sites that are constructed across lines, which the older `\.send(new` form missed:
+
+```bash
+grep -rn 'new [A-Z][A-Za-z]*Command\b' src/ | grep -iv 'List\|Get\|Lookup\|Describe\|Filter'
+```
+
+`tests/guardrails.test.ts` pins the same command allowlist, the IAM policy mapping, and the
+no-listener property, so `npm test` fails if either guardrail regresses.
 
 ## The tool's own IAM permissions
 
@@ -84,11 +94,12 @@ No `iam:GetRole` (ListRoles returns the trust policy). No `iam:ListAccountAliase
 
 ### Dependencies
 
-The tool has five runtime dependencies:
+The tool has five runtime dependencies — four AWS SDK clients and the shared audit engine, which
+brings the MCP SDK:
 
 | Dependency | Version | Purpose | Risk |
 |---|---|---|---|
-| `@modelcontextprotocol/sdk` | ^1.12 | MCP protocol implementation | Maintained by Anthropic. The SDK does not make outbound network calls beyond the MCP transport |
+| `@miaggy/core` | ^0.3 | Shared audit engine and MCP scaffolding; brings `@modelcontextprotocol/sdk` | Maintained in this monorepo; the SDK is its only runtime dependency |
 | `@aws-sdk/client-iam` | ^3.700 | IAM API calls | AWS-maintained. Part of the official JavaScript SDK |
 | `@aws-sdk/client-cloudtrail` | ^3.700 | CloudTrail API calls | AWS-maintained |
 | `@aws-sdk/client-bedrock` | ^3.700 | Bedrock logging-config API calls | AWS-maintained |
@@ -126,9 +137,9 @@ This section describes credible threats to a user running this MCP server, and w
 **Impact:** The malicious code runs with the user's AWS credentials. It can access any resource those credentials grant.
 
 **Controls:**
-- Minimal dependency footprint (4 AWS SDK packages + the MCP SDK)
+- Minimal dependency footprint (4 AWS SDK clients + `@miaggy/core`)
 - npm provenance links each release to a specific GitHub commit
-- README includes `npx bedrock-security-mcp` with `-y` flag — users can pin versions with `npx bedrock-security-mcp@0.1.0`
+- README includes `npx bedrock-security-mcp` with `-y` flag — users can pin versions with `npx bedrock-security-mcp@0.3.0`
 - `package-lock.json` is committed — dependency tree is auditable
 
 **Residual risk:** Medium. Publishing uses npm Trusted Publishing (OIDC) from GitHub Actions, so no long-lived publish token exists to steal; the remaining path is a compromise of the repository or its release workflow. Users should pin to a specific version.
@@ -216,7 +227,7 @@ These principles guided every architectural decision. They are stated here so an
 
 3. **No security theatre.** Every check the tool performs maps to a specific, articulable risk. If a check cannot be justified with a concrete threat scenario and a specific framework reference, it is not included. Generic "security hardening" checks that produce noise without signal are explicitly out of scope.
 
-4. **Least-privilege for the tool itself.** The documented IAM policy grants exactly the permissions the tool needs — no `*` on actions, no `*` on resources unless the API requires it (IAM `ListRoles` requires `Resource: "*"`). If a permission can be scoped, it is.
+4. **Least-privilege for the tool itself.** The policy grants exactly the 13 read actions the code calls, and no more. `Resource: "*"` is deliberate: an auditor enumerates account-wide. `iam:ListRoles`, `cloudtrail:LookupEvents`, `cloudtrail:DescribeTrails`, `logs:DescribeLogGroups` and `bedrock:GetModelInvocationLoggingConfiguration` have no resource type at the API and can only be granted on `*`. The other eight — `iam:GetRolePolicy`, `iam:ListRolePolicies`, `iam:ListAttachedRolePolicies`, `iam:GetPolicy`, `iam:GetPolicyVersion`, `bedrock:GetGuardrail`, `bedrock:ListGuardrails`, `logs:FilterLogEvents` — can be narrowed to specific roles, policies, guardrails or log groups if you accept partial coverage; the shipped policy does not narrow them so one run sees every role.
 
 5. **Fail closed with clear errors.** When the tool lacks permissions, it returns a finding with `status: ERROR` and a human-readable message — never a stack trace, never a silent skip. The user knows exactly what failed and what to fix.
 

@@ -214,7 +214,7 @@ This server is intended for **stdio mode only** as a local process using a singl
 
 The tool is built to be audited. Each claim below is verifiable against the published source:
 
-- **Read-only by construction.** `grep -r '\.send(new' src/ | grep -iv 'List\|Get\|Lookup\|Describe\|Filter'` returns nothing.
+- **Read-only by construction.** `grep -rn 'new [A-Z][A-Za-z]*Command\b' src/ | grep -iv 'List\|Get\|Lookup\|Describe\|Filter'` returns nothing.
 - **No credential handling.** `grep -ri 'ACCESS_KEY\|SECRET_KEY\|sessionToken' src/` returns nothing. The AWS SDK credential chain does all the work.
 - **No outbound calls except the AWS SDK.** No fetch, no HTTP clients, no telemetry.
 - **Scanner capability flags come from the MCP SDK, not this tool.** Supply-chain scanners (e.g. Socket) flag shell access (`cross-spawn`), eval (`ajv`), and an HTTP server (`@hono/node-server`) in the dependency tree. All three arrive via `@modelcontextprotocol/sdk`. This server imports only its stdio modules, which reference none of them, so that code is never loaded. `grep -rE 'eval\(|child_process' src/` returns nothing.
