@@ -9,7 +9,7 @@ Two modes with an explicit line between them: the **static audit never executes 
 | Rule | Severity | What it catches |
 |---|---|---|
 | `unpinned-server-version` | high | `npx -y some-mcp` or `uvx some-mcp` with no `@version`: every client start runs whatever the registry serves |
-| `secrets-in-env-block` | high | Literal API keys or tokens in a config env block (the finding names the variable, never the value) |
+| `secrets-in-config` | high | Literal API keys or tokens in a config env block, args, or remote URL (the finding names where the secret is, never the value) |
 | `server-no-provenance` | medium | Package has no npm provenance attestation binding it to a source build |
 | `server-install-scripts` | medium | Package declares preinstall/install/postinstall hooks |
 | `server-low-maintenance-signal` | low | Single maintainer and no publish in over 540 days |

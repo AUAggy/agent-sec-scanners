@@ -520,7 +520,7 @@
           <span class="finding-title">Server &#039;notes-mcp&#039; has inline credential(s) in its env block</span>
         </div>
         <div class="finding-meta">
-          <span class="rule-id">secrets-in-env-block</span>
+          <span class="rule-id">secrets-in-config</span>
           <span class="chevron" aria-hidden="true">▸</span>
         </div>
       </button>
@@ -746,7 +746,7 @@
         <td class="nowrap">Next sprint</td>
       </tr><tr>
         <td><span class="severity-label" style="color: #B4560B;">HIGH</span></td>
-        <td class="mono">secrets-in-env-block</td>
+        <td class="mono">secrets-in-config</td>
         <td>Server &#039;notes-mcp&#039; has inline credential(s) in its env block</td>
         <td class="nowrap">Within 3 days</td>
       </tr><tr>
@@ -761,7 +761,7 @@
       <h2 class="section-heading">Compliance mapping</h2>
       <table class="compliance-table">
         <thead><tr><th>Framework</th><th>Rules violated</th></tr></thead>
-        <tbody><tr><td class="framework-cell">MITRE ATLAS</td><td><code>unpinned-server-version</code>, <code>server-no-provenance</code>, <code>server-install-scripts</code></td></tr><tr><td class="framework-cell">NIST AI RMF 1.0</td><td><code>server-no-provenance</code>, <code>server-low-maintenance-signal</code>, <code>secrets-in-env-block</code></td></tr><tr><td class="framework-cell">OWASP Agentic ASI03 · Identity &amp; Privilege Abuse</td><td><code>secrets-in-env-block</code></td></tr><tr><td class="framework-cell">OWASP Agentic ASI04 · Supply Chain</td><td><code>unpinned-server-version</code>, <code>server-no-provenance</code>, <code>server-install-scripts</code>, <code>server-low-maintenance-signal</code></td></tr><tr><td class="framework-cell">OWASP Agentic ASI05 · Unexpected Code Execution</td><td><code>unpinned-server-version</code>, <code>server-install-scripts</code></td></tr><tr><td class="framework-cell">OWASP LLM02 · Sensitive Information Disclosure</td><td><code>secrets-in-env-block</code></td></tr></tbody>
+        <tbody><tr><td class="framework-cell">MITRE ATLAS</td><td><code>unpinned-server-version</code>, <code>server-no-provenance</code>, <code>server-install-scripts</code></td></tr><tr><td class="framework-cell">NIST AI RMF 1.0</td><td><code>server-no-provenance</code>, <code>server-low-maintenance-signal</code>, <code>secrets-in-config</code></td></tr><tr><td class="framework-cell">OWASP Agentic ASI03 · Identity &amp; Privilege Abuse</td><td><code>secrets-in-config</code></td></tr><tr><td class="framework-cell">OWASP Agentic ASI04 · Supply Chain</td><td><code>unpinned-server-version</code>, <code>server-no-provenance</code>, <code>server-install-scripts</code>, <code>server-low-maintenance-signal</code></td></tr><tr><td class="framework-cell">OWASP Agentic ASI05 · Unexpected Code Execution</td><td><code>unpinned-server-version</code>, <code>server-install-scripts</code></td></tr><tr><td class="framework-cell">OWASP LLM02 · Sensitive Information Disclosure</td><td><code>secrets-in-config</code></td></tr></tbody>
       </table>
     </section>
   <section class="na-section">

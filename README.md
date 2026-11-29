@@ -46,7 +46,7 @@ pinned, and ask your model to audit its own tool chain.
 
 Three layers. The static audit (default) parses config files and queries the
 package registry, and never runs anything it finds: it flags unpinned versions,
-credentials pasted into env blocks, packages without provenance, install
+credentials pasted into env blocks, args, or URLs, packages without provenance, install
 scripts, and stale single-maintainer packages, across npm and PyPI. The manifest
 scan (`--manifests`, opt-in) starts each server with a handshake-only client and
 reads the tool descriptions your model sees but you do not, flagging injection

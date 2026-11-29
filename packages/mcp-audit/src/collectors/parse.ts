@@ -5,6 +5,7 @@
 // fixture-testable.
 
 import type { LaunchShape, McpClient, McpServerEntry, NpmPackageRef } from "../types.js";
+import { redactArgs, redactUrl } from "../redact.js";
 
 /** Commands that resolve and run an npm package at launch time. */
 const NPM_RUNNERS = new Set(["npx", "bunx"]);
@@ -108,8 +109,10 @@ interface RawServer {
 
 function toEntry(name: string, raw: RawServer, source: string, client: McpClient): McpServerEntry {
   const command = typeof raw.command === "string" ? sanitizeConfigString(raw.command) : undefined;
+  // Args stay raw so the scan spawns exactly what the client would; the
+  // sanitized, redacted form is what findings and baselines receive.
   const args = Array.isArray(raw.args)
-    ? raw.args.filter((a): a is string => typeof a === "string").map(sanitizeConfigString)
+    ? raw.args.filter((a): a is string => typeof a === "string")
     : [];
   // Env KEYS are sanitized because they appear in findings; VALUES are kept
   // raw for secret classification and are never emitted anywhere.
@@ -120,8 +123,12 @@ function toEntry(name: string, raw: RawServer, source: string, client: McpClient
   const launchShape = deriveLaunchShape(command);
   const entry: McpServerEntry = {
     name: sanitizeConfigString(name), source, client, command, args, env, launchShape,
+    displayArgs: redactArgs(args).map(sanitizeConfigString),
   };
-  if (typeof raw.url === "string") entry.url = sanitizeConfigString(raw.url);
+  if (typeof raw.url === "string") {
+    entry.url = raw.url;
+    entry.displayUrl = sanitizeConfigString(redactUrl(raw.url));
+  }
   if (launchShape === "npm") {
     const pkg = parseNpmPackageRef(command, args);
     if (pkg) entry.packageRef = { ecosystem: "npm", ...pkg };

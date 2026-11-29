@@ -54,9 +54,13 @@ export interface McpServerEntry {
   client: McpClient;
   command?: string;
   args: string[];
+  /** Sanitized and secret-redacted forms for emission. `args`/`url` stay raw
+   * for the spawn; everything user-visible uses these. */
+  displayArgs?: string[];
   env: Record<string, string>;
   /** Remote server URL for sse/http-style entries (no local command). */
   url?: string;
+  displayUrl?: string;
   /** How the server is launched. Always set by the collector. */
   launchShape: LaunchShape;
   /** Where the config lives: a repository file (project) or the user's own

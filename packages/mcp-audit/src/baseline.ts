@@ -6,6 +6,7 @@
 // format is a first-class artifact, specified in docs/baseline-format.md.
 
 import { createHash } from "node:crypto";
+import { redactArgs, redactUrl } from "./redact.js";
 import type { McpConfigSnapshot, McpServerEntry, ToolManifest } from "./types.js";
 
 // v2: server identity is client:name:source (was client:name). The source is
@@ -65,12 +66,14 @@ export function createBaseline(snapshot: McpConfigSnapshot, manifests: ToolManif
   const manifestByKey = new Map(manifests.map(m => [`${m.client}:${m.serverName}:${m.source}`, m]));
   const servers: BaselineServer[] = snapshot.servers.map(server => {
     const m = manifestByKey.get(serverKey(server));
+    const displayUrl = server.url ? (server.displayUrl ?? redactUrl(server.url)) : undefined;
+    const displayArgs = server.displayArgs ?? redactArgs(server.args);
     return {
       key: serverKey(server),
       client: server.client,
       name: server.name,
       source: server.source,
-      spec: server.packageRef?.spec ?? server.url ?? [server.command, ...server.args].filter(Boolean).join(" "),
+      spec: server.packageRef?.spec ?? displayUrl ?? [server.command, ...displayArgs].filter(Boolean).join(" "),
       envKeys: Object.keys(server.env).sort(),
       manifest: m
         ? {

@@ -5,7 +5,7 @@ import { allRuleMetadata, getRuleMetadata } from "../src/rules/catalog.js";
 /** Every ruleId the tools can emit must resolve to catalog metadata. */
 const EMITTED_RULE_IDS = [
   "unpinned-server-version",
-  "secrets-in-env-block",
+  "secrets-in-config",
   "server-no-provenance",
   "server-install-scripts",
   "server-low-maintenance-signal",

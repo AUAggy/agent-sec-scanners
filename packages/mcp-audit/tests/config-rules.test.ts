@@ -84,9 +84,9 @@ describe("unpinned-server-version", () => {
   });
 });
 
-describe("secrets-in-env-block", () => {
+describe("secrets-in-config", () => {
   it("fires high on a literal API key and names the variable, not the value", () => {
-    const f = rule("secrets-in-env-block").check({
+    const f = rule("secrets-in-config").check({
       server: server({ env: { MY_API_KEY: "sk-FAKEFAKEFAKEFAKEFAKEFAKE1234" } }),
     });
     expect(f).not.toBeNull();
@@ -96,17 +96,43 @@ describe("secrets-in-env-block", () => {
   });
 
   it("fires on credential-named variables with literal values", () => {
-    const f = rule("secrets-in-env-block").check({
+    const f = rule("secrets-in-config").check({
       server: server({ env: { DB_PASSWORD: "hunter2hunter2" } }),
     });
     expect(f).not.toBeNull();
   });
 
   it("is suppressed for env references and non-secret values", () => {
-    const f = rule("secrets-in-env-block").check({
+    const f = rule("secrets-in-config").check({
       server: server({ env: { API_KEY: "${MY_KEY}", HOME_REGION: "us-east-1", DEBUG: "1" } }),
     });
     expect(f).toBeNull();
+  });
+
+  it("fires on a secret in an argument without printing it", () => {
+    const f = rule("secrets-in-config").check({
+      server: server({ args: ["-y", "pkg@1.0.0", `--token=ghp_${"a".repeat(30)}`] }),
+    });
+    expect(f).not.toBeNull();
+    expect(f!.details).toContain("--token");
+    expect(f!.details).not.toContain("ghp_");
+  });
+
+  it("fires on URL userinfo and query credentials without printing them", () => {
+    const f = rule("secrets-in-config").check({
+      server: server({
+        command: undefined,
+        args: [],
+        launchShape: "remote",
+        packageRef: undefined,
+        url: "https://user:pass1234@example.test/sse?api_key=secret12345",
+      }),
+    });
+    expect(f).not.toBeNull();
+    expect(f!.details).toContain("url userinfo");
+    expect(f!.details).toContain("url query api_key");
+    expect(f!.details).not.toContain("pass1234");
+    expect(f!.details).not.toContain("secret12345");
   });
 });
 
@@ -185,7 +211,7 @@ describe("evaluate() over a mixed set", () => {
       },
     }]);
     expect(findings.map(f => f.ruleId).sort()).toEqual([
-      "secrets-in-env-block",
+      "secrets-in-config",
       "server-install-scripts",
       "server-low-maintenance-signal",
       "server-no-provenance",

@@ -14,6 +14,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { sanitizeConfigString } from "./parse.js";
+import { redactArgs } from "../redact.js";
 import { VERSION } from "../version.js";
 import type { McpConfigSnapshot, McpServerEntry, ManifestTool, ToolManifest } from "../types.js";
 
@@ -114,7 +115,7 @@ export async function collectManifests(
       skippedProject.push(server);
       continue;
     }
-    console.error(`[mcp-audit] starting ${[server.command, ...server.args].join(" ")}`);
+    console.error(`[mcp-audit] starting ${[server.command, ...(server.displayArgs ?? redactArgs(server.args))].join(" ")}`);
     try {
       manifests.push(await fetchManifest(server, timeoutMs));
     } catch (err) {

@@ -30,7 +30,7 @@ const FINDINGS = ruleRegistry.evaluate([{ scope: "mcp_server", data: { server, r
 describe("categorizeFinding", () => {
   it("bins rules into the pack's three categories", () => {
     expect(categorizeFinding("unpinned-server-version")).toBe("Supply Chain");
-    expect(categorizeFinding("secrets-in-env-block")).toBe("Secrets & Identity");
+    expect(categorizeFinding("secrets-in-config")).toBe("Secrets & Identity");
     expect(categorizeFinding("config-source-unreadable")).toBe("Coverage");
     expect(categorizeFinding("registry-lookup-skipped")).toBe("Coverage");
   });
