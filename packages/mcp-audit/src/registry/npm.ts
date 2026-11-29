@@ -5,9 +5,9 @@
 // Parsing is split from fetching so tests run on fixture JSON offline.
 
 import type { RegistryInfo } from "../types.js";
+import { getJson } from "./http.js";
 
 const REGISTRY = "https://registry.npmjs.org";
-const TIMEOUT_MS = 5000;
 
 interface Packument {
   "dist-tags"?: Record<string, string>;
@@ -43,12 +43,6 @@ export function parsePackument(name: string, doc: Packument, hasProvenance: bool
     hasInstallScript: INSTALL_SCRIPT_KEYS.some(k => k in scripts),
     hasProvenance,
   };
-}
-
-async function getJson(url: string): Promise<{ status: number; body?: unknown }> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!res.ok) return { status: res.status };
-  return { status: res.status, body: await res.json() };
 }
 
 /** Look up one package. Throws on network failure (the tool converts that
