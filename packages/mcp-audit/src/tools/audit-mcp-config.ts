@@ -78,6 +78,8 @@ export interface AuditMcpConfigInput {
 interface LookupResult {
   ref: RegistryRef;
   info: RegistryInfo | "failed";
+  /** Why the lookup failed, for the skip finding. */
+  error?: string;
 }
 
 /** Fetch registry info for every distinct package, dispatching to the npm or
@@ -91,8 +93,8 @@ async function lookupAll(snapshot: McpConfigSnapshot): Promise<Map<string, Looku
     try {
       const info = ref.ecosystem === "pypi" ? await lookupPypiPackage(ref.name) : await lookupPackage(ref.name);
       results.set(refKey(ref), { ref, info });
-    } catch {
-      results.set(refKey(ref), { ref, info: "failed" });
+    } catch (err) {
+      results.set(refKey(ref), { ref, info: "failed", error: (err as Error).message });
     }
   }));
   return results;
@@ -138,7 +140,7 @@ export async function auditMcpConfig(input: AuditMcpConfigInput): Promise<Findin
       complianceFrameworks: [NIST_AI_RMF],
     });
   }
-  for (const { ref, info } of lookups.values()) {
+  for (const { ref, info, error } of lookups.values()) {
     if (info !== "failed") continue;
     const host = ref.ecosystem === "pypi" ? "pypi.org" : "registry.npmjs.org";
     findings.push({
@@ -149,7 +151,7 @@ export async function auditMcpConfig(input: AuditMcpConfigInput): Promise<Findin
       status: "NOT_APPLICABLE",
       resource: ref.name,
       region: "local",
-      details: `Registry facts for ${ref.name} could not be fetched from ${host} (offline or registry error). The provenance, install-script, and maintenance rules did not run for this package.`,
+      details: `Registry facts for ${ref.name} could not be fetched from ${host} (${error ?? "offline or registry error"}). The provenance, install-script, and maintenance rules did not run for this package.`,
       remediation: `Re-run the audit with network access to ${host}.`,
       complianceFrameworks: [NIST_AI_RMF],
     });
