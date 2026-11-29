@@ -187,6 +187,22 @@ export async function auditBedrockPosture(
     ? roles.filter(r => r.roleName === input.roleName)
     : roles;
 
+  if (input.roleName !== undefined && (typeof input.roleName !== "string" || filteredRoles.length === 0)) {
+    configFindings.push({
+      findingId: "iam-role-not-found",
+      ruleId: "role-not-found",
+      title: `Role '${String(input.roleName)}' was not found`,
+      severity: "medium",
+      status: "ERROR",
+      resource: "iam:roles",
+      region: IAM_REGION,
+      details: `No IAM role matched roleName '${String(input.roleName)}'. The IAM rules did not run for it, so this is not a clean result.`,
+      remediation: "Check the role name (case-sensitive), or omit roleName to audit every role with Bedrock permissions.",
+      complianceFrameworks: [AWS_WA_ML_LENS.SEC_3, NIST_AI_RMF],
+    });
+    return configFindings;
+  }
+
   // Resolve the current account ID from the first role ARN. No sts:GetCallerIdentity
   // call, no new permission — every role ARN contains the account ID.
   const currentAccountId = roles.length > 0
@@ -219,8 +235,26 @@ export async function auditBedrockPosture(
     const allStatements: AnalyzedStatement[] = [];
     const parseErrors: string[] = [];
 
+    const roleReadError = (call: string, err: unknown): BedrockSecurityFinding => ({
+      findingId: `iam-role-read-error-${role.roleName}-${call}`,
+      ruleId: "iam-role-read-error",
+      title: `Could not read ${call} for role '${role.roleName}'`,
+      severity: "medium",
+      status: "ERROR",
+      resource: role.arn,
+      region: IAM_REGION,
+      details: `${call} failed for '${role.roleName}' (${(err as Error).message}). The IAM rules for this role are incomplete.`,
+      remediation: "Verify the principal has the IAM read permissions listed in SECURITY.md, then re-run the audit.",
+      complianceFrameworks: [AWS_WA_ML_LENS.SEC_3, NIST_AI_RMF],
+    });
+
     // 2a. Attached managed policies (cached by ARN)
-    const policyArns = await listAttachedPolicies(iam, role.roleName);
+    let policyArns: string[] = [];
+    try {
+      policyArns = await listAttachedPolicies(iam, role.roleName);
+    } catch (err) {
+      parseErrorFindings.push(roleReadError("ListAttachedRolePolicies", err));
+    }
     for (const arn of policyArns) {
       const result = await getManagedPolicyCached(arn);
       const doc = result.doc;
@@ -237,7 +271,14 @@ export async function auditBedrockPosture(
 
     // 2b. Inline policies — the classic place to hide bedrock:*. These are NOT
     // optional: a security tool that skips inline policies is fail-open.
-    const inlineNames = await listInlinePolicyNames(iam, role.roleName);
+    const inlineNames = await (async () => {
+      try {
+        return await listInlinePolicyNames(iam, role.roleName);
+      } catch (err) {
+        parseErrorFindings.push(roleReadError("ListRolePolicies", err));
+        return [];
+      }
+    })();
     for (const policyName of inlineNames) {
       const result = await getInlinePolicyDocument(iam, role.roleName, policyName);
       if (result.parseError) {

@@ -109,9 +109,19 @@ export async function findPromptInjectionSignals(
         complianceFrameworks: ["NIST_AI_RMF", MITRE_ATLAS],
       });
     }
-  } catch {
-    // Non-fatal: assume enabled and proceed; the lookup below will surface empty
-    // results if CloudTrail is genuinely off.
+  } catch (err) {
+    findings.push({
+      findingId: "prompt-scan-cloudtrail-describe-error",
+      ruleId: "cloudtrail-describe-error",
+      title: "Could not verify CloudTrail management-event logging",
+      severity: "low",
+      status: "ERROR",
+      resource: "cloudtrail:management-events",
+      region,
+      details: `DescribeTrails failed (${(err as Error).message}). The off-hours, per-principal volume, and guardrail-less checks may be incomplete.`,
+      remediation: "Verify the principal has cloudtrail:DescribeTrails, then re-run the audit.",
+      complianceFrameworks: ["NIST_AI_RMF", MITRE_ATLAS],
+    });
   }
 
   // Per-principal count of invocations made WITHOUT a guardrail attached.
