@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { fileURLToPath } from "node:url";
 import { parseNpmPackageRef, parsePypiPackageRef, parseConfigContent, stripJsonComments, sanitizeConfigString, deriveLaunchShape, parseGooseConfig } from "../src/collectors/parse.js";
-import { collectSource, candidatePaths } from "../src/collectors/discover.js";
-import { readFileSync } from "node:fs";
+import { collectSource, candidatePaths, MAX_PROJECT_CONFIG_BYTES, MAX_USER_CONFIG_BYTES } from "../src/collectors/discover.js";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 function fixturePath(name: string): string {
   return fileURLToPath(new URL(`./fixtures/configs/${name}`, import.meta.url));
@@ -110,18 +112,25 @@ describe("stripJsonComments", () => {
     const text = '{ "url": "https://example.com/path" }';
     expect(JSON.parse(stripJsonComments(text)).url).toBe("https://example.com/path");
   });
+
+  it("handles whitespace-heavy and unterminated input in linear time", () => {
+    const started = Date.now();
+    expect(stripJsonComments("\n".repeat(1_000_000))).toHaveLength(1_000_000);
+    expect(typeof stripJsonComments("/*".repeat(100_000))).toBe("string");
+    expect(Date.now() - started).toBeLessThan(500);
+  });
 });
 
 describe("collectSource", () => {
   it("returns servers for a parseable file", () => {
-    const result = collectSource({ path: fixturePath("claude_desktop_config.json"), client: "claude-desktop" });
+    const result = collectSource({ path: fixturePath("claude_desktop_config.json"), client: "claude-desktop", scope: "user" });
     expect(result).not.toBeNull();
     expect(result!.source.status).toBe("parsed");
     expect(result!.source.serverCount).toBe(4);
   });
 
   it("degrades a broken file to an unreadable source, never a throw", () => {
-    const result = collectSource({ path: fixturePath("broken.json"), client: "claude-code" });
+    const result = collectSource({ path: fixturePath("broken.json"), client: "claude-code", scope: "user" });
     expect(result).not.toBeNull();
     expect(result!.source.status).toBe("unreadable");
     expect(result!.source.error).toBeTruthy();
@@ -129,7 +138,45 @@ describe("collectSource", () => {
   });
 
   it("returns null for absent files (absence is not an error)", () => {
-    expect(collectSource({ path: fixturePath("does-not-exist.json"), client: "cursor" })).toBeNull();
+    expect(collectSource({ path: fixturePath("does-not-exist.json"), client: "cursor", scope: "user" })).toBeNull();
+  });
+
+  it("refuses a project-scoped file over its 1 MiB limit", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mcp-audit-"));
+    const path = join(dir, "huge.json");
+    writeFileSync(path, Buffer.alloc(MAX_PROJECT_CONFIG_BYTES + 1, 0x20));
+    try {
+      const result = collectSource({ path, client: "claude-code", scope: "project" });
+      expect(result!.source.status).toBe("unreadable");
+      expect(result!.source.error).toMatch(/project-scoped limit/);
+      expect(result!.servers).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("allows a user-scoped file above the project limit", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mcp-audit-"));
+    const path = join(dir, "claude.json");
+    writeFileSync(path, '{"mcpServers":{}}' + " ".repeat(MAX_PROJECT_CONFIG_BYTES + 1));
+    try {
+      const result = collectSource({ path, client: "claude-code", scope: "user" });
+      expect(result!.source.status).toBe("parsed");
+      expect(result!.source.serverCount).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a non-regular file (FIFO/device/directory)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mcp-audit-"));
+    try {
+      const result = collectSource({ path: dir, client: "claude-code", scope: "user" });
+      expect(result!.source.status).toBe("unreadable");
+      expect(result!.source.error).toMatch(/not a regular file/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

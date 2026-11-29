@@ -95,7 +95,7 @@ export function parsePypiPackageRef(command: string | undefined, args: string[])
  * source finding, never a crash. */
 export function stripJsonComments(text: string): string {
   return text
-    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/^[ \t]*\/\/.*$/gm, "")
     .replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
