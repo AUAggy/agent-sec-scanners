@@ -67,6 +67,14 @@ const mcp = createMcpServer({
             type: "string",
             description: "Optional report title",
           },
+          roleName: {
+            type: "string",
+            description: "Optional: audit a specific role instead of all roles",
+          },
+          hoursBack: {
+            type: "number",
+            description: "Optional: hours of CloudTrail/invocation history (default 24, clamped to [1, 2160])",
+          },
         },
       },
       handler: async (args) => {

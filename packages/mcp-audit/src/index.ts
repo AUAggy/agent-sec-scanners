@@ -66,6 +66,14 @@ const mcp = createMcpServer({
             type: "boolean",
             description: "Optional: also run the live manifest scan (starts configured stdio servers for a handshake; default false)",
           },
+          projectDir: {
+            type: "string",
+            description: "Optional: project directory for project-level configs (default: current directory)",
+          },
+          baselinePath: {
+            type: "string",
+            description: "Optional: baseline file from 'mcp-audit snapshot'; enables drift detection and implies the manifest scan",
+          },
         },
       },
       handler: async (args) => {
