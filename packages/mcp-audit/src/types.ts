@@ -75,7 +75,7 @@ export interface McpServerEntry {
 export interface ConfigSource {
   path: string;
   client: McpClient;
-  status: "parsed" | "unreadable";
+  status: "parsed" | "unreadable" | "unrecognised-shape";
   /** Parse/read error message when status is "unreadable". */
   error?: string;
   serverCount: number;

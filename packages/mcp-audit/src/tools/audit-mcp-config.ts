@@ -126,17 +126,22 @@ export async function auditMcpConfig(input: AuditMcpConfigInput): Promise<Findin
 
   // Coverage skips: never a silent empty.
   for (const source of snapshot.sources) {
-    if (source.status !== "unreadable") continue;
+    if (source.status === "parsed") continue;
+    const unreadable = source.status === "unreadable";
     findings.push({
-      findingId: `mcp-config-unreadable-${source.client}-${slug(source.path)}`,
-      ruleId: "config-source-unreadable",
-      title: `Could not parse MCP config: ${source.path}`,
+      findingId: `mcp-config-${unreadable ? "unreadable" : "unrecognised"}-${source.client}-${slug(source.path)}`,
+      ruleId: unreadable ? "config-source-unreadable" : "config-source-unrecognised",
+      title: unreadable ? `Could not parse MCP config: ${source.path}` : `MCP config has no recognised server table: ${source.path}`,
       severity: "low",
       status: "NOT_APPLICABLE",
       resource: source.path,
       region: "local",
-      details: `The file exists but could not be parsed (${source.error}). Any servers it configures were not audited.`,
-      remediation: "Fix the file's syntax, then re-run the audit.",
+      details: unreadable
+        ? `The file exists but could not be parsed (${source.error}). Any servers it configures were not audited.`
+        : `The file parses as JSON but has none of the server tables this client uses. It may be a schema change or a non-MCP file. Any servers it configures were not audited.`,
+      remediation: unreadable
+        ? "Fix the file's syntax, then re-run the audit."
+        : "Confirm this is an MCP config file for this client, or update the auditor if the client changed its schema.",
       complianceFrameworks: [NIST_AI_RMF],
     });
   }

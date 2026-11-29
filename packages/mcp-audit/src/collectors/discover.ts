@@ -9,7 +9,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join } from "node:path";
 import type { ConfigSource, McpClient, McpConfigSnapshot, McpServerEntry } from "../types.js";
-import { parseConfigContent, parseGooseConfig } from "./parse.js";
+import { parseConfigDocument, parseGooseConfig } from "./parse.js";
 
 interface CandidatePath {
   path: string;
@@ -17,6 +17,9 @@ interface CandidatePath {
   /** Project-scoped files come from the repository being audited; user-scoped
    * files are the user's own state. They get different size limits. */
   scope: "project" | "user";
+  /** A shared editor/project settings file, where the absence of a server
+   * table is normal rather than a schema surprise. */
+  shared?: boolean;
 }
 
 /** VS Code and its config-compatible forks. VS Code's MCP settings and any
@@ -39,9 +42,9 @@ export function candidatePaths(projectDir: string, home = homedir(), os = platfo
   const paths: CandidatePath[] = [
     { path: join(appDataDir("Claude", home, os), "claude_desktop_config.json"), client: "claude-desktop", scope: "user" },
     { path: join(projectDir, ".mcp.json"), client: "claude-code", scope: "project" },
-    { path: join(projectDir, ".claude", "settings.json"), client: "claude-code", scope: "project" },
-    { path: join(home, ".claude", "settings.json"), client: "claude-code", scope: "user" },
-    { path: join(home, ".claude.json"), client: "claude-code", scope: "user" },
+    { path: join(projectDir, ".claude", "settings.json"), client: "claude-code", scope: "project", shared: true },
+    { path: join(home, ".claude", "settings.json"), client: "claude-code", scope: "user", shared: true },
+    { path: join(home, ".claude.json"), client: "claude-code", scope: "user", shared: true },
     { path: join(projectDir, ".cursor", "mcp.json"), client: "cursor", scope: "project" },
     { path: join(home, ".cursor", "mcp.json"), client: "cursor", scope: "user" },
     { path: join(projectDir, ".vscode", "mcp.json"), client: "vscode", scope: "project" },
@@ -50,7 +53,7 @@ export function candidatePaths(projectDir: string, home = homedir(), os = platfo
   // VS Code family: user settings + Cline extension storage, per known variant.
   for (const variant of VSCODE_VARIANTS) {
     const userDir = join(appDataDir(variant, home, os), "User");
-    paths.push({ path: join(userDir, "settings.json"), client: "vscode", scope: "user" });
+    paths.push({ path: join(userDir, "settings.json"), client: "vscode", scope: "user", shared: true });
     paths.push({ path: join(userDir, "globalStorage", "saoudrizwan.claude-dev", "settings", "cline_mcp_settings.json"), client: "cline", scope: "user" });
   }
 
@@ -58,7 +61,7 @@ export function candidatePaths(projectDir: string, home = homedir(), os = platfo
   // an unrecognized shape parses to zero servers, never a crash.
   paths.push({ path: join(home, ".codeium", "windsurf", "mcp_config.json"), client: "windsurf", scope: "user" });
   paths.push({ path: join(home, ".windsurf", "mcp_config.json"), client: "windsurf", scope: "user" });
-  paths.push({ path: join(home, ".continue", "config.json"), client: "continue", scope: "user" });
+  paths.push({ path: join(home, ".continue", "config.json"), client: "continue", scope: "user", shared: true });
   // Zed uses ~/.config/zed on macOS and Linux; %LOCALAPPDATA%\Zed on Windows.
   paths.push({
     path: os === "win32"
@@ -66,6 +69,7 @@ export function candidatePaths(projectDir: string, home = homedir(), os = platfo
       : join(home, ".config", "zed", "settings.json"),
     client: "zed",
     scope: "user",
+    shared: true,
   });
 
   // Goose (Block): YAML config, its own reader.
@@ -101,11 +105,20 @@ export function collectSource(candidate: CandidatePath): { source: ConfigSource;
       throw new Error(`config file is ${stat.size} bytes; the ${candidate.scope}-scoped limit is ${limit} bytes`);
     }
     const content = readFileSync(candidate.path, "utf-8");
-    const servers = candidate.client === "goose"
-      ? parseGooseConfig(content, candidate.path)
-      : parseConfigContent(content, candidate.path, candidate.client);
+    let servers: McpServerEntry[];
+    let recognised = true;
+    if (candidate.client === "goose") {
+      servers = parseGooseConfig(content, candidate.path);
+    } else {
+      const parsed = parseConfigDocument(content, candidate.path, candidate.client);
+      servers = parsed.entries;
+      recognised = parsed.recognised;
+    }
+    // A dedicated MCP file with no recognised table is a coverage gap; a shared
+    // settings file with no MCP section is simply a machine without servers.
+    const status = recognised || candidate.shared ? "parsed" : "unrecognised-shape";
     return {
-      source: { path: candidate.path, client: candidate.client, status: "parsed", serverCount: servers.length },
+      source: { path: candidate.path, client: candidate.client, status, serverCount: servers.length },
       servers: servers.map(server => ({ ...server, scope: candidate.scope })),
     };
   } catch (err) {

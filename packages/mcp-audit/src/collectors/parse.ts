@@ -143,9 +143,17 @@ function toEntry(name: string, raw: RawServer, source: string, client: McpClient
  * Understands the two common shapes:
  * - `{ "mcpServers": { name: {...} } }` (Claude Desktop, Claude Code, Cursor)
  * - `{ "servers": { name: {...} } }` or `{ "mcp": { "servers": {...} } }` (VS Code)
+ * Returns `recognised: false` when the document parses but has none of the
+ * server tables this client uses; the caller decides whether that is a skip
+ * (a dedicated MCP file) or normal (a shared editor settings file).
  * Throws on unparseable content; the caller turns that into an unreadable
  * source finding. */
-export function parseConfigContent(content: string, path: string, client: McpClient): McpServerEntry[] {
+export interface ParsedConfig {
+  entries: McpServerEntry[];
+  recognised: boolean;
+}
+
+export function parseConfigDocument(content: string, path: string, client: McpClient): ParsedConfig {
   // VS Code and Zed settings.json permit comments (JSONC).
   const allowsComments = client === "vscode" || client === "zed";
   const parsed = JSON.parse(allowsComments ? stripJsonComments(content) : content);
@@ -153,11 +161,11 @@ export function parseConfigContent(content: string, path: string, client: McpCli
 
   // The server table under any of the shapes clients use: `mcpServers` (Claude,
   // Cursor, Windsurf, Cline, Continue), `mcp.servers`/`servers` (VS Code),
-  // `mcp_servers`/`context_servers` (Zed). Best-effort for the newer clients:
-  // an unrecognized shape yields zero servers, never a crash.
+  // `mcp_servers`/`context_servers` (Zed).
   const table: Record<string, RawServer> | undefined =
     parsed?.mcpServers ?? parsed?.mcp?.servers ?? parsed?.servers ?? parsed?.mcp_servers ?? parsed?.context_servers;
-  if (table && typeof table === "object") {
+  const hasTable = !!table && typeof table === "object";
+  if (hasTable) {
     for (const [name, raw] of Object.entries(table)) entries.push(toEntry(name, raw ?? {}, path, client));
   }
 
@@ -165,7 +173,8 @@ export function parseConfigContent(content: string, path: string, client: McpCli
   // in ~/.claude.json. They are separate configured instances; the project path
   // goes into `source` so findings are attributable and per-server identity
   // stays distinct even when two projects reuse a server name.
-  if (client === "claude-code" && parsed?.projects && typeof parsed.projects === "object") {
+  const hasProjects = client === "claude-code" && !!parsed?.projects && typeof parsed.projects === "object";
+  if (hasProjects) {
     for (const [projectPath, cfg] of Object.entries(parsed.projects as Record<string, unknown>)) {
       const ptable = (cfg as { mcpServers?: Record<string, RawServer> })?.mcpServers;
       if (!ptable || typeof ptable !== "object") continue;
@@ -176,7 +185,11 @@ export function parseConfigContent(content: string, path: string, client: McpCli
     }
   }
 
-  return entries;
+  return { entries, recognised: hasTable || hasProjects };
+}
+
+export function parseConfigContent(content: string, path: string, client: McpClient): McpServerEntry[] {
+  return parseConfigDocument(content, path, client).entries;
 }
 
 /** Strip matching single/double quotes from a scalar. */

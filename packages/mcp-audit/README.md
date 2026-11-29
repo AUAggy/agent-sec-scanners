@@ -42,7 +42,7 @@ Unreadable config files, failed registry lookups, unscannable servers, and unrea
 
 - **Full support:** Claude Desktop, Claude Code (top-level *and* project-scoped servers in `~/.claude.json`), Cursor, VS Code, Goose (`config.yaml`).
 - **VS Code family:** the `Code`, `Code - Insiders`, and `VSCodium` product directories are all checked (per-OS), so forks are covered. Cline rides the same variant paths (its config lives in VS Code extension storage).
-- **Best-effort:** Windsurf, Cline, Continue, Zed. These are younger and their config schema/paths churn between versions; an unrecognized shape yields zero servers (a graceful no-op), never a crash or a false finding. Covered on a best-effort basis rather than guaranteed.
+- **Best-effort:** Windsurf, Cline, Continue, Zed. These are younger and their config schema/paths churn between versions; an unrecognized shape in a shared settings file yields zero servers (a graceful no-op), never a crash or a false finding. In a dedicated MCP file (`.mcp.json`, `.vscode/mcp.json`, …) it is named as `config-source-unrecognised`, never a silent zero.
 
 **What gets assessed depends on how a server is launched.** Every discovered server appears in the report — assessed, or a named `NOT_APPLICABLE` coverage-skip stating exactly what was not checked and why:
 
