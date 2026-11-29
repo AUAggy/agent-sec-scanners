@@ -32,6 +32,16 @@ const TOOL_FINDING_METADATA: RuleCatalogEntry[] = [
     complianceFrameworks: [NIST_AI_RMF],
   },
   {
+    ruleId: "manifest-scan-skipped",
+    title: "Project-scoped server not started",
+    description: "A server configured in a project-level file (for example .mcp.json or .vscode/mcp.json) was not started because starting project servers is opt-in.",
+    threat: "Project-level config is code from the repository being audited. Starting it without consent runs an untrusted command with the user's privileges.",
+    rationale: "The scan is secure by default: repository-controlled commands do not run unless the caller opts in, and the skipped server is still named so coverage stays honest.",
+    severity: "low",
+    appliesTo: "mcp_server",
+    complianceFrameworks: [NIST_AI_RMF],
+  },
+  {
     ruleId: "baseline-unreadable",
     title: "Drift baseline could not be read",
     description: "The file passed to --baseline could not be read or parsed; drift detection did not run.",

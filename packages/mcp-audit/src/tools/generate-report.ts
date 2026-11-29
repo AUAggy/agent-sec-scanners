@@ -26,6 +26,8 @@ export interface GenerateReportInput {
   /** Diff against a baseline file from `mcp-audit snapshot`. Implies the
    * manifest scan (drift needs current manifests to compare). */
   baselinePath?: string;
+  /** Start servers configured in project-level files. Off by default. */
+  startProjectServers?: boolean;
 }
 
 export interface McpAuditReportResult {
@@ -37,7 +39,10 @@ export interface McpAuditReportResult {
 export async function generateMcpAuditReport(input: GenerateReportInput): Promise<McpAuditReportResult> {
   const findings = await auditMcpConfig({ projectDir: input.projectDir });
   if (input.includeManifests || input.baselinePath) {
-    const scan = await scanMcpManifests({ projectDir: input.projectDir });
+    const scan = await scanMcpManifests({
+      projectDir: input.projectDir,
+      startProjectServers: input.startProjectServers,
+    });
     findings.push(...scan.findings);
 
     if (input.baselinePath) {

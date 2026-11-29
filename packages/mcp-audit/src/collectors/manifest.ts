@@ -81,28 +81,45 @@ export interface ManifestScanResult {
   failures: Array<{ server: McpServerEntry; error: string }>;
   /** url-only entries: not scanned in this version. */
   skippedRemote: McpServerEntry[];
+  /** Project-scoped servers not started because consent was not given. */
+  skippedProject: McpServerEntry[];
 }
 
-/** Handshake every stdio server in the snapshot, sequentially (one child
- * process at a time; an audit is not a load test). */
+export interface CollectManifestsOptions {
+  timeoutMs?: number;
+  /** Start servers configured in project-level (repository) files. Off by
+   * default: those files are attacker-controlled in an untrusted clone. */
+  startProjectServers?: boolean;
+}
+
+/** Handshake every scannable server in the snapshot, sequentially (one child
+ * process at a time; an audit is not a load test). Project-scoped servers are
+ * skipped unless the caller opted in. */
 export async function collectManifests(
   snapshot: McpConfigSnapshot,
-  timeoutMs = DEFAULT_HANDSHAKE_TIMEOUT_MS
+  options: CollectManifestsOptions = {}
 ): Promise<ManifestScanResult> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS;
   const manifests: ToolManifest[] = [];
   const failures: ManifestScanResult["failures"] = [];
   const skippedRemote: McpServerEntry[] = [];
+  const skippedProject: McpServerEntry[] = [];
 
   for (const server of snapshot.servers) {
     if (!server.command) {
       skippedRemote.push(server);
       continue;
     }
+    if (server.scope === "project" && !options.startProjectServers) {
+      skippedProject.push(server);
+      continue;
+    }
+    console.error(`[mcp-audit] starting ${[server.command, ...server.args].join(" ")}`);
     try {
       manifests.push(await fetchManifest(server, timeoutMs));
     } catch (err) {
       failures.push({ server, error: sanitizeConfigString((err as Error).message) });
     }
   }
-  return { manifests, failures, skippedRemote };
+  return { manifests, failures, skippedRemote, skippedProject };
 }

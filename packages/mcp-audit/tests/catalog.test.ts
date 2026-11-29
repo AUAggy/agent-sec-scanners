@@ -23,10 +23,10 @@ const EMITTED_RULE_IDS = [
 ];
 
 describe("allRuleMetadata", () => {
-  it("returns exactly 16 catalog entries with no duplicates", () => {
+  it("returns exactly 17 catalog entries with no duplicates", () => {
     const ids = allRuleMetadata().map(r => r.ruleId);
-    expect(ids).toHaveLength(16);
-    expect(new Set(ids).size).toBe(16);
+    expect(ids).toHaveLength(17);
+    expect(new Set(ids).size).toBe(17);
   });
 
   it("has non-empty threat and rationale on every entry", () => {

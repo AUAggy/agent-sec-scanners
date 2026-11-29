@@ -62,7 +62,9 @@ tool description quietly rewritten under an identical name.
 
 - **Read-only by construction.** The static audit never executes a discovered
   server, and that is a `grep` a reviewer can run (below). The manifest scan is a
-  separate, opt-in step that says plainly what it does.
+  separate, opt-in step that says plainly what it does, and a second opt-in
+  (`--start-project-servers`) is required before commands from the current
+  repository are started.
 - **`npm audit` and package scanners** read `package.json`. They never see the
   servers your agent actually launches, and they do not read tool descriptions.
 - **Image scanners (Trivy, Grype)** inspect container layers. mcp-audit names

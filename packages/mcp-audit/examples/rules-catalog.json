@@ -166,6 +166,17 @@
       "rationale": "Every server the scan cannot reach is named in the report, so absence of findings is never mistaken for absence of risk."
     },
     {
+      "ruleId": "manifest-scan-skipped",
+      "title": "Project-scoped server not started",
+      "severity": "low",
+      "appliesTo": "mcp_server",
+      "complianceFrameworks": [
+        "NIST_AI_RMF"
+      ],
+      "threat": "Project-level config is code from the repository being audited. Starting it without consent runs an untrusted command with the user's privileges.",
+      "rationale": "The scan is secure by default: repository-controlled commands do not run unless the caller opts in, and the skipped server is still named so coverage stays honest."
+    },
+    {
       "ruleId": "baseline-unreadable",
       "title": "Drift baseline could not be read",
       "severity": "low",

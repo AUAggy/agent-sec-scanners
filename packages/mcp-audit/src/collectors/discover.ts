@@ -106,7 +106,7 @@ export function collectSource(candidate: CandidatePath): { source: ConfigSource;
       : parseConfigContent(content, candidate.path, candidate.client);
     return {
       source: { path: candidate.path, client: candidate.client, status: "parsed", serverCount: servers.length },
-      servers,
+      servers: servers.map(server => ({ ...server, scope: candidate.scope })),
     };
   } catch (err) {
     return {

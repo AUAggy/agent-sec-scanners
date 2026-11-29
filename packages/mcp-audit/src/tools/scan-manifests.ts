@@ -14,6 +14,8 @@ import type { ToolManifest } from "../types.js";
 export interface ScanManifestsInput {
   projectDir?: string;
   timeoutMs?: number;
+  /** Start servers configured in project-level files. Off by default. */
+  startProjectServers?: boolean;
 }
 
 export interface ManifestScanOutput {
@@ -35,7 +37,10 @@ export function evaluateManifests(manifests: ToolManifest[]): Finding[] {
 
 export async function scanMcpManifests(input: ScanManifestsInput): Promise<ManifestScanOutput> {
   const snapshot = discoverMcpConfig(input.projectDir ?? process.cwd());
-  const { manifests, failures, skippedRemote } = await collectManifests(snapshot, input.timeoutMs);
+  const { manifests, failures, skippedRemote, skippedProject } = await collectManifests(snapshot, {
+    timeoutMs: input.timeoutMs,
+    startProjectServers: input.startProjectServers,
+  });
 
   const findings = evaluateManifests(manifests);
 
@@ -64,6 +69,20 @@ export async function scanMcpManifests(input: ScanManifestsInput): Promise<Manif
       region: "local",
       details: "This entry is a remote (url) server; this version only handshakes local stdio servers. Its tools were not audited.",
       remediation: "Audit remote servers at their source, or run the scan from an environment that launches them locally.",
+      complianceFrameworks: [NIST_AI_RMF],
+    });
+  }
+  for (const server of skippedProject) {
+    findings.push({
+      findingId: `mcp-manifest-scan-skipped-${server.client}-${server.name}-${server.source.replace(/[^A-Za-z0-9]+/g, "-")}`,
+      ruleId: "manifest-scan-skipped",
+      title: `Project-scoped server '${server.name}' was not started`,
+      severity: "low",
+      status: "NOT_APPLICABLE",
+      resource: `${server.client}:${server.name} (${server.source})`,
+      region: "local",
+      details: `This server is configured in a project-level file, which a repository controls. It was not started, so its tools were not audited. Start it only in a repository you trust: pass --start-project-servers (CLI) or startProjectServers: true (tool).`,
+      remediation: "Re-run with --start-project-servers (or startProjectServers: true) in a repository you trust.",
       complianceFrameworks: [NIST_AI_RMF],
     });
   }
