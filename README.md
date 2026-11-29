@@ -5,6 +5,10 @@ the MCP servers your agent is configured to run. One audits AWS Bedrock. Both
 speak the same finding format, score posture the same way, and print the same
 reports.
 
+> Canonical source: [`AUAggy/agent-sec-scanners`](https://github.com/AUAggy/agent-sec-scanners)
+> and npm [`bedrock-security-mcp`](https://www.npmjs.com/package/bedrock-security-mcp).
+> Directory listings elsewhere are unaffiliated mirrors and may be stale.
+
 | You want to | Go to |
 |---|---|
 | Audit the MCP servers configured on your machine | [mcp-audit](#mcp-audit) |

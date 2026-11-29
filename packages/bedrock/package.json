@@ -1,7 +1,8 @@
 {
   "name": "bedrock-security-mcp",
-  "version": "0.2.0",
-  "description": "MCP server for auditing AWS AI/ML workload security — Bedrock IAM, prompt injection signals, posture reports",
+  "version": "0.3.0",
+  "description": "MCP server and CLI that audit AWS Bedrock security posture: IAM permissions, invocation logging, guardrails, and prompt-injection signals.",
+  "author": { "name": "Miaggy", "url": "https://miaggy.com" },
   "type": "module",
   "bin": {
     "bedrock-security-mcp": "./dist/index.js"
@@ -10,6 +11,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
@@ -25,7 +27,7 @@
     "url": "git+https://github.com/AUAggy/agent-sec-scanners.git",
     "directory": "packages/bedrock"
   },
-  "homepage": "https://github.com/AUAggy/agent-sec-scanners/tree/main/packages/bedrock#readme",
+  "homepage": "https://miaggy.com/work/agent-security",
   "bugs": {
     "url": "https://github.com/AUAggy/agent-sec-scanners/issues"
   },
@@ -34,9 +36,16 @@
     "model-context-protocol",
     "aws",
     "bedrock",
+    "aws-bedrock",
     "security",
-    "ai-security",
-    "prompt-injection"
+    "security-audit",
+    "iam",
+    "guardrails",
+    "prompt-injection",
+    "llm-security",
+    "cloud-security",
+    "devsecops",
+    "claude"
   ],
   "license": "MIT",
   "dependencies": {
