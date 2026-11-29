@@ -26,15 +26,3 @@ export interface AnalyzedStatement {
   /** Set when the policy document could not be parsed; rule engine surfaces this as ERROR. */
   parseError?: string;
 }
-
-/** CloudTrail event that matched an injection or anomaly pattern */
-export interface PromptInjectionSignal {
-  eventId: string;
-  timestamp: string;
-  principal: string;       // IAM principal that called InvokeModel
-  modelId: string;         // e.g. "anthropic.claude-sonnet-4-20250514-v1:0"
-  pattern: string;         // Which pattern matched: "ignore-previous-instructions" | "off-hours-spike" | "excessive-tokens"
-  severity: Severity;
-  matchedText?: string;    // The text that triggered the match (truncated to 200 chars)
-  rawEvent: string;        // CloudTrail event ID for reference
-}

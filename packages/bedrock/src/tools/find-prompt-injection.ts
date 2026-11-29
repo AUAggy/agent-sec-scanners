@@ -7,7 +7,7 @@ import { lookupBedrockEvents } from "../aws/cloudtrail.js";
 import { readInvocationLogs } from "../aws/cloudwatch-logs.js";
 import { INJECTION_SIGNATURES, DEFAULT_TOKEN_THRESHOLD, isOffHours } from "../signatures.js";
 import { OWASP_LLM_TOP10, OWASP_AGENTIC, MITRE_ATLAS } from "../compliance.js";
-import type { BedrockSecurityFinding, PromptInjectionSignal } from "../types.js";
+import type { BedrockSecurityFinding } from "../types.js";
 
 interface FindPromptInjectionInput {
   hoursBack?: number;        // How far back to scan (default: 24h, clamped to [1, 2160h] = 90d, CloudTrail's retention cap)
@@ -82,7 +82,6 @@ export async function findPromptInjectionSignals(
   const logs = new CloudWatchLogsClient({ region });
 
   const findings: BedrockSecurityFinding[] = [];
-  const signals: PromptInjectionSignal[] = [];
   const offHoursCounts = new Map<string, number>(); // principal → off-hours count
 
   // ── 1. CloudTrail metadata: trail-enabled check + off-hours/volume + guardrail-less ──
@@ -269,17 +268,6 @@ export async function findPromptInjectionSignals(
           if (pattern.test(ev.bodyText)) { matched = true; break; }
         }
         if (matched) {
-          const signal: PromptInjectionSignal = {
-            eventId: ev.logEventId,
-            timestamp: ev.timestamp.toISOString(),
-            principal: ev.principal,
-            modelId: ev.modelId,
-            pattern: sig.name,
-            severity: "critical",
-            matchedText: ev.bodyText.slice(0, 200),
-            rawEvent: ev.logEventId,
-          };
-          signals.push(signal);
           findings.push({
             findingId: `prompt-injection-${sig.name}-${ev.logEventId}`,
             ruleId: `prompt-injection-${sig.name}`,

@@ -32,6 +32,8 @@ const DESTRUCTIVE_VERBS = [
   "execute", "kill", "terminate", "deploy", "publish",
 ];
 
+const DESTRUCTIVE_PATTERNS = DESTRUCTIVE_VERBS.map(verb => ({ verb, pattern: new RegExp(`\\b${verb}`, "i") }));
+
 function base(manifest: ToolManifest): Pick<Finding, "region" | "resource"> {
   return { region: "local", resource: `${manifest.client}:${manifest.serverName} (${manifest.source})` };
 }
@@ -115,7 +117,7 @@ ruleRegistry.register({
     const annotated = tool.annotations?.readOnlyHint === true || tool.annotations?.destructiveHint !== undefined;
     if (annotated) return null;
     const normalized = `${tool.name.replace(/[_-]+/g, " ")} ${tool.description}`.toLowerCase();
-    const verbs = DESTRUCTIVE_VERBS.filter(v => new RegExp(`\\b${v}`, "i").test(normalized));
+    const verbs = DESTRUCTIVE_PATTERNS.filter(({ pattern }) => pattern.test(normalized)).map(({ verb }) => verb);
     if (verbs.length === 0) return null;
     return {
       findingId: `mcp-destructive-unannotated-${manifest.client}-${manifest.serverName}-${tool.name}`,
