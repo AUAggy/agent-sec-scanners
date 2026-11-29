@@ -2,10 +2,14 @@
 
 Notable changes to `@miaggy/mcp-audit`. Follows semantic versioning.
 
-## Unreleased
+## 0.3.2
 
 - `stripJsonComments` no longer backtracks across line terminators; whitespace-heavy JSONC from a repo-controlled `.vscode/mcp.json` or Zed `settings.json` can no longer hang the static audit (the old pattern was quadratic — 1 MiB took minutes).
 - Project-scoped configs over 1 MiB and user-scoped files over 32 MiB are reported as an unreadable source instead of being read into memory; non-regular files (FIFO, device, directory) are refused. The split keeps a hostile repository from multiplying the limit across four project files while still allowing a large `~/.claude.json`.
+- `dist-tags.latest` is validated as semver before it is used in the attestations URL, and provenance now requires an `attestations` array rather than any HTTP 200. A malformed packument becomes a skip finding naming the reason.
+- Registry responses are capped at 20 MiB and redirects are refused; both adapters share the same HTTP helper.
+- The `initialize` handshake and the manifest scan's client report the package version instead of hardcoded values.
+- The report tool's schema now documents its `projectDir` and `baselinePath` inputs.
 
 ## 0.3.1
 

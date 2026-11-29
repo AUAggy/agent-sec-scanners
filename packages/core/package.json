@@ -1,6 +1,6 @@
 {
   "name": "@miaggy/core",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Shared audit engine: findings, rules, scoring, compliance mappings, and report renderers for the scanner family",
   "author": { "name": "Miaggy", "url": "https://miaggy.com" },
   "type": "module",

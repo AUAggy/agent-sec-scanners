@@ -190,7 +190,7 @@ grep -rn 'new [A-Z][A-Za-z]*Command\b' packages/bedrock/src/ | grep -iv 'List\|G
 grep -rn 'callTool\|child_process' packages/mcp-audit/src/                                     # must be empty
 ```
 
-255 tests run across the workspace, including a deliberately malicious MCP server
+275 tests run across the workspace, including a deliberately malicious MCP server
 spawned over real stdio in the integration suite to prove every manifest rule
 fires. Report output is pinned by golden-file tests, so a scanner's reports
 cannot drift under refactoring.

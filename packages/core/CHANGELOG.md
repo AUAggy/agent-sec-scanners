@@ -2,6 +2,11 @@
 
 Notable changes to `@miaggy/core`. Follows semantic versioning.
 
+## 0.3.2
+
+- HTML report references are links only for `http(s)` URLs; a `javascript:` or `data:` reference renders as inert text.
+- MCP tool arguments are validated against each tool's `inputSchema`: unknown keys and primitive type mismatches return `isError` instead of reaching the handler.
+
 ## 0.3.1
 
 - Corrected license holder to Miaggy. No code change.
