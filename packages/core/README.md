@@ -27,8 +27,8 @@ an AWS Bedrock security auditor.
   any text a pack collects (invocation logs, tool descriptions).
 - **CLI + MCP scaffolding** — `createCli` (exit `0` clean / `1` on
   critical-or-high FAIL / `2` bad args, `--json`, `--out-dir`) and
-  `createMcpServer` (stdio transport only; tool errors returned as `isError`
-  responses).
+  `createMcpServer` (stdio transport only; tool args validated against each
+  tool's `inputSchema`; tool errors returned as `isError` responses).
 
 ## The seam
 

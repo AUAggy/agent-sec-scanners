@@ -99,7 +99,7 @@ brings the MCP SDK:
 
 | Dependency | Version | Purpose | Risk |
 |---|---|---|---|
-| `@miaggy/core` | ^0.3 | Shared audit engine and MCP scaffolding; brings `@modelcontextprotocol/sdk` | Maintained in this monorepo; the SDK is its only runtime dependency |
+| `@miaggy/core` | ^0.4 | Shared audit engine and MCP scaffolding; brings `@modelcontextprotocol/sdk` | Maintained in this monorepo; the SDK is its only runtime dependency |
 | `@aws-sdk/client-iam` | ^3.700 | IAM API calls | AWS-maintained. Part of the official JavaScript SDK |
 | `@aws-sdk/client-cloudtrail` | ^3.700 | CloudTrail API calls | AWS-maintained |
 | `@aws-sdk/client-bedrock` | ^3.700 | Bedrock logging-config API calls | AWS-maintained |
