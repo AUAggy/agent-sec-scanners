@@ -49,10 +49,10 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@aws-sdk/client-bedrock": "^3.1178.0",
-    "@aws-sdk/client-cloudtrail": "^3.1178.0",
-    "@aws-sdk/client-cloudwatch-logs": "^3.1178.0",
-    "@aws-sdk/client-iam": "^3.1178.0",
+    "@aws-sdk/client-bedrock": "^3.1184.0",
+    "@aws-sdk/client-cloudtrail": "^3.1184.0",
+    "@aws-sdk/client-cloudwatch-logs": "^3.1184.0",
+    "@aws-sdk/client-iam": "^3.1184.0",
     "@miaggy/core": "^0.4.0"
   },
   "devDependencies": {
