@@ -5,6 +5,6 @@
   "description": "Deliberately malicious MCP server fixture for mcp-audit Wave 2 tests. Never published.",
   "type": "module",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.1"
+    "@modelcontextprotocol/sdk": "^1.32.3"
   }
 }
